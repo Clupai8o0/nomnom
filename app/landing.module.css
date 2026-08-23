@@ -1,0 +1,410 @@
+/* The public page. Same tokens as the app, wider measure and a bigger voice —
+ * a landing page that looked like a different product would be its own kind of
+ * lie about what you are signing up to. */
+
+.page {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: var(--s-5) var(--s-5) var(--s-12);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-16);
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: var(--s-2) 0;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.signIn {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-chip);
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+.signIn:hover {
+  color: var(--ink);
+  background: var(--sunk);
+}
+
+/* ── hero ────────────────────────────────────────────────── */
+
+.hero {
+  display: grid;
+  gap: var(--s-8);
+  align-items: center;
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  max-width: 34rem;
+}
+
+.h1 {
+  font-size: clamp(2.5rem, 8vw, 4.25rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.lede {
+  font-size: var(--text-lg);
+  color: var(--ink-2);
+  max-width: 28rem;
+}
+
+.body {
+  color: var(--ink-2);
+  max-width: 32rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  list-style: none;
+  padding: 0;
+}
+
+.fact {
+  background: var(--clay-soft);
+  color: var(--clay);
+  border-radius: var(--r-chip);
+  padding: var(--s-1) var(--s-4);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.jump {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--s-6);
+  border-radius: var(--r-chip);
+  background: var(--clay);
+  color: var(--sand);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--dur-out) var(--ease-out);
+}
+
+.jump:active {
+  transform: scale(0.98);
+}
+
+/* Every plate carries its own generous margin, so it needs less room than a
+   photograph would. Small on a phone, where it is competing with the words for
+   a screen's worth of attention. */
+.art {
+  width: 100%;
+  max-width: 16rem;
+  height: auto;
+  justify-self: center;
+}
+
+/* ── bands ───────────────────────────────────────────────── */
+
+.band {
+  display: grid;
+  gap: var(--s-8);
+  align-items: center;
+}
+
+.bandCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  max-width: 36rem;
+}
+
+.h2 {
+  font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.sub {
+  font-size: var(--text-lg);
+  color: var(--clay);
+  font-weight: 500;
+  max-width: 30rem;
+}
+
+/* ── the two detail shapes ───────────────────────────────── */
+
+/* Before and after, as two stacks rather than a table: the point is that one
+   of them is four words long. */
+.compare {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.step {
+  background: var(--surface);
+  border-radius: var(--r-card);
+  box-shadow: var(--elev-1);
+  padding: var(--s-5) var(--s-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.stepLabel {
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--ink-muted);
+}
+
+.stepBody {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.stepNow {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Who does what. A list, not a grid — four rows that each name a different
+   party, including the one that is allowed to give up. */
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  margin-top: var(--s-2);
+}
+
+.part {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.partWho {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--clay);
+}
+
+.partWhat {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* A line of the chat, quoted. Made-up numbers, said so. */
+.quote {
+  background: var(--sunk);
+  border-radius: var(--r-card);
+  padding: var(--s-5) var(--s-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.quoteLine {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.quoteNote {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.notes {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.note {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  padding-left: var(--s-5);
+  position: relative;
+}
+
+.note::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--clay-soft);
+}
+
+/* ── waitlist ────────────────────────────────────────────── */
+
+.waitlist {
+  background: var(--moss-soft);
+  border-radius: var(--r-sheet);
+  padding: var(--s-12) var(--s-6);
+  display: grid;
+  gap: var(--s-8);
+  align-items: center;
+  scroll-margin-top: var(--s-6);
+}
+
+.waitlistCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  max-width: 34rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  max-width: 26rem;
+  width: 100%;
+}
+
+.label {
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--ink-muted);
+}
+
+.input {
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--ink);
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--r-row);
+  padding: var(--s-4) var(--s-5);
+  min-height: var(--tap-min);
+  box-shadow: var(--elev-1);
+  width: 100%;
+}
+
+.input::placeholder {
+  color: var(--ink-muted);
+}
+
+.submit {
+  border-radius: var(--r-chip);
+  background: var(--clay);
+  color: var(--sand);
+  font-weight: 600;
+  padding: 0 var(--s-6);
+  transition: transform var(--dur-out) var(--ease-out);
+}
+
+.submit:active {
+  transform: scale(0.98);
+}
+
+.submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Off screen but in the tab order of nothing: bots fill it, people never see it. */
+.honey {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.done {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--moss);
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+}
+
+.error {
+  color: var(--clay);
+  font-size: var(--text-sm);
+}
+
+.small {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+/* ── footer ──────────────────────────────────────────────── */
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.footer a {
+  color: inherit;
+}
+
+/* ── wide ────────────────────────────────────────────────── */
+
+@media (min-width: 56rem) {
+  .page {
+    padding: var(--s-6) var(--s-8) var(--s-16);
+  }
+
+  .hero,
+  .band {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: var(--s-12);
+  }
+
+  /* Odd bands put the picture on the left. Reversing with `order` keeps the
+     heading before the picture in the reading order, which is the order that
+     matters to a screen reader. */
+  .flip > :first-child {
+    order: 2;
+  }
+
+  .art {
+    max-width: 26rem;
+  }
+
+  .compare {
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+
+  .waitlist {
+    grid-template-columns: 1fr 1fr;
+    padding: var(--s-16) var(--s-12);
+  }
+}
