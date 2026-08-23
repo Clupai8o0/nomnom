@@ -13,7 +13,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 const base = (process.argv[2] ?? process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const REDIRECT_URI = "http://127.0.0.1:9999/callback";
-const RESOURCE = `${base}/api/mcp`;
+const RESOURCE = `${(process.env.API_URL ?? base).replace(/\/$/, "")}/mcp`;
 
 const b64url = (buffer: Buffer) => buffer.toString("base64url");
 

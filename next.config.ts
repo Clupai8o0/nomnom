@@ -19,12 +19,25 @@ import type { NextConfig } from "next";
  */
 const AUTH = "/api/auth";
 
+/**
+ * In production the MCP resource lives on its own host. When it does, that host
+ * should not also serve a second copy of the landing page, so everything on it
+ * except the endpoint and its discovery documents goes back to the app.
+ */
+const apiHost = process.env.API_URL ? new URL(process.env.API_URL).host : null;
+const appOrigin = process.env.BETTER_AUTH_URL
+  ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null);
+
 const nextConfig: NextConfig = {
   async rewrites()
   {
     return [
       { source: "/.well-known/oauth-protected-resource", destination: `${AUTH}/.well-known/oauth-protected-resource` },
       { source: "/.well-known/oauth-protected-resource/:path*", destination: `${AUTH}/.well-known/oauth-protected-resource` },
+
+      // The connector is handed `/mcp`; the handler lives at app/api/mcp. A
+      // public interface should not have to spell out where the file sits.
+      { source: "/mcp", destination: "/api/mcp" },
     ];
   },
 
@@ -34,10 +47,20 @@ const nextConfig: NextConfig = {
     // name, OIDC Discovery appends the document name to the issuer. Clients
     // try one or the other, and which one is not worth guessing about.
     const documents = ["oauth-authorization-server", "openid-configuration"];
-    return documents.flatMap((document) => [
+    const wellKnown = documents.flatMap((document) => [
       { source: `/.well-known/${document}`, destination: `${AUTH}/.well-known/${document}`, permanent: false },
       { source: `/.well-known/${document}/:path*`, destination: `${AUTH}/.well-known/${document}`, permanent: false },
     ]);
+
+    if (!apiHost || !appOrigin) {
+      return wellKnown;
+    }
+    return [
+      ...wellKnown,
+      // Not permanent: which host serves what is a deployment decision, and a
+      // 308 cached in every browser on earth is a hard thing to take back.
+      { source: "/", has: [{ type: "host", value: apiHost }], destination: appOrigin, permanent: false },
+    ];
   },
 };
 

@@ -15,10 +15,18 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { jwt } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { authDb } from "@/lib/auth-db";
-import { baseUrl } from "@/lib/site";
+import { apiUrl, baseUrl } from "@/lib/site";
 
-/** The RFC 8707 resource identifier. Access tokens are audience-bound to it. */
-export const MCP_RESOURCE = `${baseUrl()}/api/mcp`;
+/**
+ * The RFC 8707 resource identifier. Access tokens are audience-bound to it, and
+ * the RFC 9728 metadata URL a client fetches is derived from it — so this one
+ * string decides both the connector's URL and where it looks for the rules.
+ *
+ * `/mcp` rather than `/api/mcp`: the route file lives under app/api, but the
+ * path a connector is given is a public interface and does not have to leak
+ * where the handler sits. next.config.ts rewrites one onto the other.
+ */
+export const MCP_RESOURCE = `${apiUrl()}/mcp`;
 
 /**
  * One scope, because there is one thing to grant: the connector needs to read
