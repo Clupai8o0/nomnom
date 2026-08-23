@@ -1,12 +1,15 @@
+# Leading slashes matter: these patterns are matched at every depth otherwise,
+# and `art/` would take `app/art/` with it — which is the site's illustrations.
+
 # The USDA bulk JSON — 230 MB, only ever read by the import script, which runs
 # from a laptop and not from a build.
-data/
+/data/
 
 # Source rasters for the illustrations. `pnpm art` turns them into
 # app/art/plates.tsx, and that is the only part the site renders.
-art/
+/art/
 
 # The design system reference page, kept for people rather than builds.
-design/
+/design/
 
-.art-cache/
+/.art-cache/
