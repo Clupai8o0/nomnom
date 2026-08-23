@@ -15,7 +15,7 @@ are both thin callers of it. A tool handler validates input and calls a service.
 | 0 | Scaffold | Next.js + TS + Prisma + tRPC, local Postgres | ✅ done |
 | 1 | Data | Migration, pg_trgm index, USDA import script | ✅ done — 8,114 foods, 14.8k portions, 3–25 ms search |
 | 2 | Services | Every function implemented + tested | ✅ done — `pnpm smoke` logs, reads, corrects, deletes |
-| 3 | MCP | `/api/mcp` + OAuth, connected to Claude mobile | ✅ built — `pnpm mcp:check` passes end to end; deploy pending |
+| 3 | MCP | `/api/mcp` + OAuth, connected to Claude mobile | ✅ built — live; connector not yet added |
 | 4 | Read UI | Today screen, 14-day trend, entry list | ✅ built — installable, both themes |
 | 5 | Write UI | Edit, correct, delete, barcode scan | ✅ built — two taps to fix a portion |
 | 6 | Landing | Public page + illustration set | ✅ built — `/` is public and static |
@@ -71,20 +71,35 @@ Order matters — each one is used by the next.
 - [x] Tool descriptions written as instructions to the model
 - [x] `log_meal` returns the momentum line so the reward lands in the chat
 - [x] `pnpm mcp:check` — register, sign in, consent, token, log, delete
-- [ ] Deploy to Vercel + Neon, connect from phone
+- [x] Deployed: Vercel (syd1) + Neon (aws-ap-southeast-2), both in Sydney
+- [ ] Add the connector in Claude on the phone
 
-### What deployment needs
+### Where it lives
 
 | | |
 |---|---|
-| Postgres | Neon, via the Vercel marketplace. Sets `DATABASE_URL`. |
-| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
-| `NOMNOM_USER_EMAIL` | your address; `pnpm db:seed` makes the one account |
-| `NOMNOM_PASSWORD` | set it before seeding, or read the generated one from the log |
+| App | https://nomnom.clupai.com |
+| Connector | https://api.nomnom.clupai.com/mcp |
+| Repo | https://github.com/Clupai8o0/nomnom (private, pushes deploy) |
+| Postgres | Neon `nomnom`, aws-ap-southeast-2 |
+| Functions | Vercel `syd1` — same city as the database, so a query is a hop, not an ocean |
 
-`BETTER_AUTH_URL` is inferred from Vercel. Do **not** set `NOMNOM_DEV_ACTOR` in production —
-it is the local-only bypass for the login page. Then add the connector in Claude
-with the URL `https://<your-app>/api/mcp`; it registers itself.
+Production env: `DATABASE_URL` (pooled), `DIRECT_URL` (unpooled, migrations only),
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `API_URL`. `NOMNOM_DEV_ACTOR` is **not** set
+and must never be — it is the local-only bypass for the login page. `NOMNOM_USER_EMAIL`
+is not set either: nothing at runtime reads it, only the seed and the CLI scripts do.
+
+Two hosts, because only one of the three API surfaces could move. `/api/auth` and
+`/api/trpc` authenticate with a session cookie, and a cookie crosses a subdomain
+boundary only by being widened to cover every host under it. MCP is bearer-only, so it
+moved and took its RFC 9728 document with it; the document names the authorization
+server back on the app host, which is what that document is for.
+
+Seeding production, from a laptop — the password is typed, never stored:
+
+```zsh
+read -rs "p?password: " && DATABASE_URL="$(the Neon URL)" NOMNOM_PASSWORD="$p" pnpm db:seed && unset p
+```
 
 ## Phase 4 — Read UI
 
