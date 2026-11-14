@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, eachDay, localDateOf, localTimeOf } from "./time";
+import { addDays, daysBetween, eachDay, localDateOf, localTimeOf, notAhead } from "./time";
 
 const MELBOURNE = "Australia/Melbourne";
 
@@ -26,6 +26,11 @@ describe("localDateOf", () => {
     const before = new Date("2026-10-03T20:00:00Z"); // 06:00 on the 4th, +10
     expect(localDateOf(before, MELBOURNE, 4)).toBe("2026-10-04");
   });
+
+  it("uses 4am wall time at both daylight-saving transitions", () => {
+    expect(localDateOf(new Date("2026-10-04T04:00:00+11:00"), MELBOURNE, 4)).toBe("2026-10-04");
+    expect(localDateOf(new Date("2026-04-05T03:30:00+10:00"), MELBOURNE, 4)).toBe("2026-04-04");
+  });
 });
 
 describe("localTimeOf", () => {
@@ -42,6 +47,23 @@ describe("date arithmetic", () => {
 
   it("counts days between", () => {
     expect(daysBetween("2026-08-01", "2026-08-08")).toBe(7);
+  });
+
+  it("clamps every future instant to now and preserves present and past instants", () => {
+    const now = new Date("2026-08-22T09:00:00Z");
+    const soon = new Date("2026-08-22T09:04:00Z");
+    expect(notAhead(soon, now)).toBe(now);
+    expect(notAhead(new Date(now.getTime() + 1), now)).toBe(now);
+    expect(notAhead(new Date("2026-08-23T09:00:00Z"), now)).toBe(now);
+    expect(notAhead(now, now)).toBe(now);
+    const past = new Date("2026-08-01T09:00:00Z");
+    expect(notAhead(past, now)).toBe(past);
+  });
+
+  it("does not let clock drift cross the 4am rollover", () => {
+    const now = new Date("2026-08-22T03:59:00+10:00");
+    const ahead = new Date("2026-08-22T04:01:00+10:00");
+    expect(localDateOf(notAhead(ahead, now), MELBOURNE, 4)).toBe("2026-08-21");
   });
 
   it("lists a range inclusively", () => {

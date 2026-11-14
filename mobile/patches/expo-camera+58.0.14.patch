@@ -1,0 +1,200 @@
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
+index 62a1808..a4afe62 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/CameraViewModule.kt
+@@ -488,6 +488,10 @@ class CameraViewModule : Module() {
+         view.cleanupCamera()
+       }
+ 
++      AsyncFunction("focusAt") { view: ExpoCameraView, x: Float, y: Float ->
++        view.focusAt(x, y)
++      }
++
+       AsyncFunction("takePicture") { view: ExpoCameraView, options: PictureOptions, promise: Promise ->
+         if (!EmulatorUtilities.isRunningOnEmulator()) {
+           view.takePicture(options, promise, cacheDirectory, runtime)
+diff --git a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
+index a676d64..5035f80 100644
+--- a/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
++++ b/node_modules/expo-camera/android/src/main/java/expo/modules/camera/ExpoCameraView.kt
+@@ -87,6 +87,7 @@ import kotlinx.coroutines.launch
+ import java.io.File
+ import java.lang.Float.max
+ import java.lang.Float.min
++import java.util.concurrent.TimeUnit
+ import kotlin.math.roundToInt
+ import kotlin.properties.Delegates
+ 
+@@ -282,6 +283,19 @@ class ExpoCameraView(
+     addView(previewView, 0)
+   }
+ 
++  fun focusAt(x: Float, y: Float) {
++    val camera = camera ?: return
++    val density = resources.displayMetrics.density
++    val point = previewView.meteringPointFactory.createPoint(x * density, y * density)
++    val action = FocusMeteringAction.Builder(
++      point,
++      FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE
++    )
++      .setAutoCancelDuration(4, TimeUnit.SECONDS)
++      .build()
++    camera.cameraControl.startFocusAndMetering(action)
++  }
++
+   fun takePicture(options: PictureOptions, promise: Promise, cacheDirectory: File, runtime: Runtime) {
+     val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+     val volume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+diff --git a/node_modules/expo-camera/build/Camera.types.d.ts b/node_modules/expo-camera/build/Camera.types.d.ts
+index 0be9079..f340df8 100644
+--- a/node_modules/expo-camera/build/Camera.types.d.ts
++++ b/node_modules/expo-camera/build/Camera.types.d.ts
+@@ -541,6 +541,7 @@ export type CameraViewProps = ViewProps & {
+  * @hidden
+  */
+ export interface CameraViewRef {
++    readonly focusAt?: (x: number, y: number) => Promise<void>;
+     readonly takePicture: (options: CameraPictureOptions) => Promise<CameraCapturedPicture>;
+     readonly takePictureRef?: (options: CameraPictureOptions) => Promise<PictureRef>;
+     readonly getAvailablePictureSizes: () => Promise<string[]>;
+diff --git a/node_modules/expo-camera/build/CameraView.d.ts b/node_modules/expo-camera/build/CameraView.d.ts
+index 11144cc..259e964 100644
+--- a/node_modules/expo-camera/build/CameraView.d.ts
++++ b/node_modules/expo-camera/build/CameraView.d.ts
+@@ -55,6 +55,14 @@ export default class CameraView extends Component<CameraViewProps> {
+      * Pauses the camera preview. It is not recommended to use `takePictureAsync` when preview is paused.
+      */
+     pausePreview(): Promise<void>;
++    /**
++     * Focuses and meters exposure at a point relative to the camera view.
++     * @param x Horizontal position in dp on Android or points on iOS.
++     * @param y Vertical position in dp on Android or points on iOS.
++     * @platform android
++     * @platform ios
++     */
++    focusAt(x: number, y: number): Promise<void>;
+     static ConversionTables: {
+         [prop: string]: unknown;
+         type: Record<keyof import("./Camera.types").CameraType, import("./Camera.types").CameraNativeProps["facing"]>;
+diff --git a/node_modules/expo-camera/build/CameraView.js b/node_modules/expo-camera/build/CameraView.js
+index f00bbe0..72fecf6 100644
+--- a/node_modules/expo-camera/build/CameraView.js
++++ b/node_modules/expo-camera/build/CameraView.js
+@@ -105,6 +105,15 @@ export default class CameraView extends Component {
+    */ async pausePreview() {
+         return this._cameraRef.current?.pausePreview();
+     }
++    /**
++   * Focuses and meters exposure at a point relative to the camera view.
++   * @param x Horizontal position in dp on Android or points on iOS.
++   * @param y Vertical position in dp on Android or points on iOS.
++   * @platform android
++   * @platform ios
++   */ async focusAt(x, y) {
++        return this._cameraRef.current?.focusAt?.(x, y);
++    }
+     // Values under keys from this object will be transformed to native options
+     static ConversionTables = ConversionTables;
+     static defaultProps = {
+diff --git a/node_modules/expo-camera/ios/CameraViewModule.swift b/node_modules/expo-camera/ios/CameraViewModule.swift
+index 51baba6..ff3a3ab 100644
+--- a/node_modules/expo-camera/ios/CameraViewModule.swift
++++ b/node_modules/expo-camera/ios/CameraViewModule.swift
+@@ -260,6 +260,10 @@ public final class CameraViewModule: Module, ScannerResultHandler {
+         view.getAvailableLenses()
+       }
+ 
++      AsyncFunction("focusAt") { (view, x: Double, y: Double) in
++        view.focusAt(x: x, y: y)
++      }
++
+       AsyncFunction("takePictureRef") { (view, options: TakePictureOptions) -> PictureRef in
+         #if targetEnvironment(simulator)
+         if AVCaptureDevice.default(for: .video) == nil {
+diff --git a/node_modules/expo-camera/ios/Current/CameraSessionManager.swift b/node_modules/expo-camera/ios/Current/CameraSessionManager.swift
+index 9ac259a..00ad250 100644
+--- a/node_modules/expo-camera/ios/Current/CameraSessionManager.swift
++++ b/node_modules/expo-camera/ios/Current/CameraSessionManager.swift
+@@ -210,6 +210,28 @@ class CameraSessionManager: NSObject, DeviceDiscoveryDelegate {
+     }
+   }
+ 
++  func focusAt(point: CGPoint) {
++    guard let device = captureDeviceInput?.device else {
++      return
++    }
++
++    do {
++      try device.lockForConfiguration()
++      defer { device.unlockForConfiguration() }
++      if device.isFocusPointOfInterestSupported && device.isFocusModeSupported(.autoFocus) {
++        device.focusPointOfInterest = point
++        device.focusMode = .autoFocus
++      }
++      if device.isExposurePointOfInterestSupported && device.isExposureModeSupported(.continuousAutoExposure) {
++        device.exposurePointOfInterest = point
++        device.exposureMode = .continuousAutoExposure
++      }
++      device.isSubjectAreaChangeMonitoringEnabled = true
++    } catch {
++      log.info("\(#function): \(error.localizedDescription)")
++    }
++  }
++
+   func updateZoom() {
+     guard let device = captureDeviceInput?.device, let delegate else {
+       return
+diff --git a/node_modules/expo-camera/ios/Current/CameraView.swift b/node_modules/expo-camera/ios/Current/CameraView.swift
+index 4fcefea..4909aa3 100644
+--- a/node_modules/expo-camera/ios/Current/CameraView.swift
++++ b/node_modules/expo-camera/ios/Current/CameraView.swift
+@@ -285,6 +285,15 @@ public class CameraView: ExpoView, EXAppLifecycleListener, EXCameraInterface, Ca
+     }
+   }
+ 
++  func focusAt(x: Double, y: Double) {
++    let point = previewLayer.captureDevicePointConverted(
++      fromLayerPoint: CGPoint(x: CGFloat(x), y: CGFloat(y))
++    )
++    sessionQueue.async {
++      self.sessionManager.focusAt(point: point)
++    }
++  }
++
+   func takePictureRef(options: TakePictureOptions) async throws -> PictureRef {
+     guard let photoOutput = sessionManager.currentPhotoOutput else {
+       throw CameraOutputNotReadyException()
+diff --git a/node_modules/expo-camera/src/Camera.types.ts b/node_modules/expo-camera/src/Camera.types.ts
+index 0345aec..20ba1e1 100644
+--- a/node_modules/expo-camera/src/Camera.types.ts
++++ b/node_modules/expo-camera/src/Camera.types.ts
+@@ -578,6 +578,7 @@ export type CameraViewProps = ViewProps & {
+  * @hidden
+  */
+ export interface CameraViewRef {
++  readonly focusAt?: (x: number, y: number) => Promise<void>;
+   readonly takePicture: (options: CameraPictureOptions) => Promise<CameraCapturedPicture>;
+   readonly takePictureRef?: (options: CameraPictureOptions) => Promise<PictureRef>;
+   readonly getAvailablePictureSizes: () => Promise<string[]>;
+diff --git a/node_modules/expo-camera/src/CameraView.tsx b/node_modules/expo-camera/src/CameraView.tsx
+index a96c4aa..10c0810 100644
+--- a/node_modules/expo-camera/src/CameraView.tsx
++++ b/node_modules/expo-camera/src/CameraView.tsx
+@@ -164,6 +164,17 @@ export default class CameraView extends Component<CameraViewProps> {
+     return this._cameraRef.current?.pausePreview();
+   }
+ 
++  /**
++   * Focuses and meters exposure at a point relative to the camera view.
++   * @param x Horizontal position in dp on Android or points on iOS.
++   * @param y Vertical position in dp on Android or points on iOS.
++   * @platform android
++   * @platform ios
++   */
++  async focusAt(x: number, y: number): Promise<void> {
++    return this._cameraRef.current?.focusAt?.(x, y);
++  }
++
+   // Values under keys from this object will be transformed to native options
+   static ConversionTables = ConversionTables;
+ 

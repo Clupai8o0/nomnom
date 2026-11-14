@@ -43,7 +43,7 @@ const RELATION_FIELD: Record<string, string> = {
 
 const ON_DELETE: Record<string, string> = { cascade: "Cascade", "set null": "SetNull" };
 
-/** User is hand-written — it carries timezone, rollover hour and energy unit. */
+/** User is hand-written — it carries timezone and rollover hour. */
 const HAND_WRITTEN = new Set(["user"]);
 
 function pascal(name: string): string

@@ -13,3 +13,5 @@
 /design/
 
 /.art-cache/
+/mobile/
+/.pnpm-store/

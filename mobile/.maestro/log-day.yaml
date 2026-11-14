@@ -1,0 +1,62 @@
+# The whole loop against a local fake-AI server (NOMNOM_FAKE_AI=1 NOMNOM_DEV_ACTOR=1):
+# snap a meal, answer a question, log it; weigh in; open the meal and fix it.
+# Run in Expo Go: maestro --device emulator-5554 test -e URL=exp://10.0.2.2:8082 .maestro/log-day.yaml
+appId: host.exp.exponent
+---
+- openLink: ${URL}
+- extendedWaitUntil:
+    visible:
+      id: "snap-meal"
+    timeout: 90000
+- takeScreenshot: 01-home
+- tapOn:
+    id: "snap-meal"
+- runFlow:
+    when:
+      visible: "Allow camera"
+    commands:
+      - tapOn: "Allow camera"
+      - tapOn: "While using the app"
+- extendedWaitUntil:
+    visible:
+      id: "shutter"
+    timeout: 15000
+- takeScreenshot: 02-camera
+- tapOn:
+    id: "shutter"
+- extendedWaitUntil:
+    visible:
+      id: "meal-log"
+    timeout: 30000
+- takeScreenshot: 03-draft
+- tapOn:
+    id: "q0-o0"
+- takeScreenshot: 04-answered
+- tapOn:
+    id: "meal-log"
+- extendedWaitUntil:
+    visible:
+      id: "snap-meal"
+    timeout: 20000
+- takeScreenshot: 05-reward
+- tapOn:
+    id: "weigh-in"
+- extendedWaitUntil:
+    visible:
+      id: "snap-type"
+    timeout: 15000
+- tapOn:
+    id: "snap-type"
+- tapOn:
+    id: "weigh-kg"
+- eraseText: 8
+- inputText: "72.4"
+- assertVisible: "72.4"
+- takeScreenshot: 06-weigh
+- tapOn:
+    id: "weigh-save"
+- extendedWaitUntil:
+    visible:
+      id: "snap-meal"
+    timeout: 20000
+- takeScreenshot: 07-home-after

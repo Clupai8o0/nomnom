@@ -1,15 +1,6 @@
-/**
- * Service errors carry a machine code so both front doors can translate them:
- * tRPC into an HTTP status, MCP into a sentence the model can act on.
- */
+import type { ApiError } from "@/lib/contract";
 
-export type ServiceErrorCode =
-  | "UNAUTHORIZED"
-  | "NOT_FOUND"
-  | "FORBIDDEN"
-  | "INVALID_INPUT"
-  | "UNRESOLVABLE_PORTION"
-  | "CONFLICT";
+export type ServiceErrorCode = ApiError["error"]["code"];
 
 export class ServiceError extends Error {
   readonly code: ServiceErrorCode;

@@ -32,9 +32,11 @@ function partsIn(instant: Date, timezone: string)
 /** The day this instant belongs to, after the rollover shift. */
 export function localDateOf(instant: Date, timezone: string, rolloverHour: number): IsoDate
 {
-  const shifted = new Date(instant.getTime() - rolloverHour * 3_600_000);
-  const p = partsIn(shifted, timezone);
-  return `${p.year}-${p.month}-${p.day}`;
+  // Subtract a calendar day, not elapsed hours: DST can change the offset
+  // between midnight and 4am.
+  const p = partsIn(instant, timezone);
+  const date = `${p.year}-${p.month}-${p.day}`;
+  return Number(p.hour) < rolloverHour ? addDays(date, -1) : date;
 }
 
 /** Wall-clock "HH:MM" in the actor's zone. Used for "you usually eat this at". */
@@ -82,6 +84,12 @@ export function addDays(date: IsoDate, days: number): IsoDate
 export function daysBetween(from: IsoDate, to: IsoDate): number
 {
   return Math.round((toDateColumn(to).getTime() - toDateColumn(from).getTime()) / DAY_MS);
+}
+
+/** Clamp future phone times to now so clock drift cannot cross the day rollover. */
+export function notAhead(instant: Date, now: Date = new Date()): Date
+{
+  return instant.getTime() > now.getTime() ? now : instant;
 }
 
 /** Inclusive list of dates, oldest first. */

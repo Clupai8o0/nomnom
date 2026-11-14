@@ -4,11 +4,9 @@ import { defineConfig } from "prisma/config";
 /**
  * Prisma 7 keeps the connection URL here rather than in schema.prisma.
  *
- * `shadowDatabaseUrl` is what lets `prisma migrate diff --from-migrations`
- * work. We need that because the pg_trgm GIN index is hand-written SQL that
- * Prisma cannot model, so it reports permanent drift and `migrate dev` offers
- * only to wipe the database. Migrations are therefore written by diffing —
- * see the `db:diff` script.
+ * `db:diff` compares this datasource with the schema. V2 removes pg_trgm and
+ * its unmodelled index, so the old permanent drift is gone. Use reviewed SQL
+ * migrations and migrate deploy; migrate dev can still offer a destructive reset.
  *
  * `DIRECT_URL` exists for Neon. The app runs through Neon's connection pooler,
  * which is right for serverless and wrong for migrations: the pooler is in

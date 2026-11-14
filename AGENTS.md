@@ -8,62 +8,59 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# nomnom
+# nomnom v2
 
-A personal calorie tracker. You log by sending a photo to Claude; the web app is
-for reading your numbers, not typing them in. Read `PLAN.md` for the phases.
+An Expo phone app with a Next.js JSON API. Read `PLAN.md` for the product.
 
 ## The one rule
 
-**All logic lives in `lib/services`.** The tRPC router (`lib/server/routers`) and
-the MCP endpoint (`app/api/mcp`) are both thin clients of it: a handler validates
-its input and calls one service function. If a handler grows a second statement
-of logic, move that logic into `lib/services` — the other front door needs it too.
+**All product logic lives in `lib/services`.** Routes authenticate, validate and
+call one service. `lib/contract.ts` is the fixed wire contract shared with
+`mobile/`; keep it independent of server code. Server changes stay outside `mobile/`.
 
 ## Things that will bite you
 
-- **Macros are snapshot onto `EntryItem` at log time.** Never recompute a past
-  entry from `Food`. Re-running an import must not rewrite a day you already logged.
-- **Grams are canonical.** All arithmetic happens on `EntryItem.grams`, derived
-  only in `lib/services/units.ts`. `quantityInput`/`unitInput` are for display.
-- **An unresolvable portion fails loudly.** `grams = null`, `needsResolution = true`.
-  Never invent a number.
-- **Confidence is set by provenance**, in `deriveConfidence`. A model may lower
-  it, never raise it.
-- **Dates are local dates with a 4am rollover** (`lib/services/time.ts`). A 1:30am
-  snack belongs to the night before.
-- **Entries are soft-deleted.** Every query filters `deletedAt: null`.
-- **Gamification rewards logging, never eating.** A streak must never break
-  because someone went over their calories.
-- **The review queue is unresolved items only**, never a confidence filter. Every
-  photo estimate starts at MEDIUM and drops to LOW on any unit conversion, so
-  filtering on confidence queues the whole log. `needsALookCount` on `DaySummary`
-  and `listLowConfidence` must keep meaning the same thing.
-- **Prisma `migrate dev` cannot be used.** The pg_trgm GIN index is hand-written
-  SQL Prisma cannot model, so it reports permanent drift and offers only to wipe
-  the database. Write migrations with `pnpm db:diff`, delete the `DROP INDEX
-  "food_search_text_trgm_idx"` it emits at the top, then `pnpm db:deploy`.
-- **Better Auth owns its own tables** and its Prisma adapter has two quirks: it
-  stringifies JSON (so those columns are `String`, not `Json`) and writes `null`
-  for unset arrays (so `lib/auth-db.ts` turns those back into `[]`). Regenerate
-  the schema block with `pnpm auth:schema`, never by hand.
-- Prisma 7: the connection URL lives in `prisma.config.ts` and the driver adapter
-  (`lib/db.ts`), not in `schema.prisma`. The client generates to `lib/generated/prisma`.
-- **`/` is the public landing page; the app lives at `/today`.** The landing is
-  static — no session lookup, no database — which is only true because it never
-  asks who you are. Do not add an auth check to it.
-- **The waitlist is a third front door and obeys the one rule.** `app/actions.ts`
-  is a server action: validate, call one service function, translate the error.
-  It exists instead of a tRPC procedure because tRPC's context resolves an Actor
-  and this is the one write made by a stranger.
-- **The illustrations are generated, then traced.** `pnpm art` calls Gemini with
-  a committed style reference (`art/reference.jpg`), quantises each result onto
-  the token palette, traces it one colour at a time and writes
-  `app/art/plates.tsx` with `var(--art-*)` fills — which is what makes the dusk
-  theme recolour the pictures. Regenerating the reference changes the whole set;
-  `--trace` re-derives the components from the committed rasters and calls nothing.
-- **Discovery needs a rewrite for one document and a redirect for the others.**
-  Better Auth registers `/.well-known/oauth-protected-resource` at the site root
-  but the authorization-server and OIDC documents under its base path, and it
-  matches on the *original* request URL — so a rewrite of those two answers 404
-  while looking correct in the config. See the comment in `next.config.ts`.
+- Dates use the user's timezone and **4am wall-clock rollover**, including DST.
+  Compute `localDate` at write time with `lib/services/time.ts`.
+- Meals and weigh-ins are soft-deleted. Every ledger query filters `deletedAt: null`.
+  A deleted log still reserves its `clientRequestId`; retries must not resurrect it.
+- **Rewards count logging, never calories or kilograms.** Progress is derived
+  from counts; one blank day is forgiven, two break the streak. Deletes remove XP.
+- Logging transactions lock the user row so concurrent taps cannot double-award XP.
+  Keep before/after progress and the write in that transaction.
+- Photos are never stored. Only `lib/services/ai.ts` calls Claude. Fake AI and
+  the dev actor require `=1` and are ignored in production.
+- Better Auth owns its core tables. After plugin changes, use `pnpm auth:schema`
+  to regenerate their Prisma block. Expo needs no OAuth tables or list-field shim.
+- Prisma 7 URLs live in `prisma.config.ts` and `lib/db.ts`; the client generates
+  to `lib/generated/prisma`. `DIRECT_URL` overrides the migration datasource.
+- **Do not use `prisma migrate dev`.** The trgm index and extension are gone,
+  so their permanent drift is gone too; resets still risk data. Write reviewed SQL,
+  use `pnpm db:deploy`, then verify `pnpm db:diff` is empty.
+- The fixed error enum has no internal-error code. Unexpected failures use
+  `AI_UNAVAILABLE` with HTTP 500 and a generic message; explicit AI failures use 503.
+
+## The phone app (`mobile/`)
+
+- Expo SDK 58, expo-router in `mobile/src/app`. Read `mobile/AGENTS.md` before
+  touching an Expo API; install with `npx expo install`, never a bare `npm install`.
+- `mobile/` is its own npm project. React is pinned to 19.3.0, which makes npm
+  need `--legacy-peer-deps`, and that flag **skips peer dependencies**. Better
+  Auth's client needs `@better-auth/core` and `better-call` as real dependencies;
+  they are pinned in `mobile/package.json` to the server's version. If the bundle
+  says "Unable to resolve module", a peer went missing.
+- The app imports `lib/contract.ts` with `import type` only. A value import would
+  pull zod and the server's path aliases into the bundle.
+- Meal photos stay on the phone (`mobile/src/lib/photos.ts`); the server sees a
+  768 px copy and keeps numbers only.
+- `expo-camera` is patched (`mobile/patches/`, applied by `postinstall`) to add
+  `focusAt` for tap-to-focus. Expo Go ships its own native camera, so there a
+  tap shows the ring but focus stays continuous; it really moves only in a dev
+  or EAS build. Re-make the patch if you bump expo-camera.
+- The phone sends `X-Timezone` on every call; the server moves the account's
+  timezone to match, so `localDate` follows the traveller.
+- Local run: `NOMNOM_FAKE_AI=1 NOMNOM_DEV_ACTOR=1 pnpm dev`, then in `mobile/`
+  `npx expo start --port 8082` and open `exp://10.0.2.2:8082` in Expo Go on the
+  Android emulator. The dev actor skips sign-in; open `/sign-in` by deep link to
+  see it. `mobile/.maestro/log-day.yaml` walks the whole loop.
+- Typecheck and lint the app separately: `cd mobile && npx tsc --noEmit && npx expo lint`.
