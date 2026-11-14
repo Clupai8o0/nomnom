@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { mealKcal, normalizeMealDraft } from "./meals";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { AnalyzeMealRequest } from "@/lib/contract";
+import { estimateMeal } from "./ai";
+import { analyzeMeal, mealKcal, normalizeMealDraft } from "./meals";
+
+vi.mock("./ai", () => ({ estimateMeal: vi.fn() }));
 
 const raw = {
   isFood: true, title: " Chicken bowl ", estimateKcal: 720,
@@ -8,6 +13,59 @@ const raw = {
     { label: "As pictured", kcalDelta: 0 }, { label: "Extra sauce", kcalDelta: 100 },
   ] }],
 };
+
+const photo = { imageBase64: "a".repeat(100), mediaType: "image/jpeg" as const };
+
+describe("AnalyzeMealRequest", () => {
+  it.each([
+    { name: "photo", input: photo },
+    { name: "photo and note", input: { ...photo, note: "Cooked in butter" } },
+    { name: "note only", input: { note: "Toast with butter" } },
+    { name: "500-character note", input: { note: "a".repeat(500) } },
+  ])("accepts $name", ({ input }) => {
+    expect(AnalyzeMealRequest.safeParse(input).success).toBe(true);
+  });
+
+  it.each([
+    { name: "empty input", input: {} },
+    { name: "whitespace-only note", input: { note: " \n\t " } },
+    { name: "501-character note", input: { note: "a".repeat(501) } },
+    { name: "photo with a whitespace-only note", input: { ...photo, note: " " } },
+    { name: "photo with a 501-character note", input: { ...photo, note: "a".repeat(501) } },
+    { name: "a broken photo with a note", input: { imageBase64: "", mediaType: "image/jpeg", note: "Toast" } },
+    { name: "a note with an unknown photo type", input: { ...photo, mediaType: "image/gif", note: "Toast" } },
+  ])("rejects $name", ({ input }) => {
+    expect(AnalyzeMealRequest.safeParse(input).success).toBe(false);
+  });
+});
+
+describe("analyzeMeal", () => {
+  const actor = { userId: "user-1", timezone: "Australia/Melbourne", dayRolloverHour: 4 };
+
+  beforeEach(() => {
+    vi.mocked(estimateMeal).mockReset().mockResolvedValue(raw);
+  });
+
+  it.each([
+    { name: "photo", input: photo, expected: { photo, note: undefined } },
+    { name: "photo and trimmed note", input: { ...photo, note: "  Cooked in butter  " },
+      expected: { photo, note: "Cooked in butter" } },
+    { name: "trimmed note alone", input: { note: "  Toast with butter  " },
+      expected: { photo: undefined, note: "Toast with butter" } },
+  ])("estimates and normalizes a $name", async ({ input, expected }) => {
+    expect(await analyzeMeal(actor, input)).toEqual(normalizeMealDraft(raw));
+    expect(estimateMeal).toHaveBeenCalledExactlyOnceWith(expected);
+  });
+
+  it.each([
+    { name: "empty input", input: {} },
+    { name: "whitespace-only note", input: { note: " \n\t " } },
+    { name: "501-character note", input: { note: "a".repeat(501) } },
+  ])("validates $name before asking AI", async ({ input }) => {
+    await expect(analyzeMeal(actor, input as AnalyzeMealRequest)).rejects.toBeInstanceOf(z.ZodError);
+    expect(estimateMeal).not.toHaveBeenCalled();
+  });
+});
 
 describe("mealKcal", () => {
   const draft = { ...raw, questions: [{ ...raw.questions[0], id: "q1", defaultIndex: 0 }] };

@@ -1,4 +1,4 @@
-import { LogMealRequest, PhotoInput, UpdateMealRequest } from "@/lib/contract";
+import { AnalyzeMealRequest, LogMealRequest, UpdateMealRequest } from "@/lib/contract";
 import type { Meal, MealDraft, LogMealResponse } from "@/lib/contract";
 import type { Meal as MealRow } from "@/lib/generated/prisma/client";
 import { estimateMeal, type RawMeal } from "./ai";
@@ -39,9 +39,11 @@ export function normalizeMealDraft(raw: RawMeal): MealDraft
   };
 }
 
-export async function analyzeMeal(_actor: Actor, photo: PhotoInput): Promise<MealDraft>
+export async function analyzeMeal(_actor: Actor, input: AnalyzeMealRequest): Promise<MealDraft>
 {
-  return normalizeMealDraft(await estimateMeal(PhotoInput.parse(photo)));
+  const req = AnalyzeMealRequest.parse(input);
+  const photo = "imageBase64" in req ? { imageBase64: req.imageBase64, mediaType: req.mediaType } : undefined;
+  return normalizeMealDraft(await estimateMeal({ photo, note: req.note }));
 }
 
 export function mealKcal(draft: MealDraft, choices: number[], override: number | null): number

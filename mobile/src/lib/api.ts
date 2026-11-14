@@ -6,6 +6,7 @@
 
 import type {
   AboutYou,
+  AnalyzeMealRequest,
   ApiError,
   LogMealRequest,
   LogMealResponse,
@@ -26,7 +27,7 @@ import { authClient } from "./auth";
 import { apiBase } from "./config";
 
 export type {
-  AboutYou, Goal, LogMealResponse, LogWeightResponse, Meal, MealDraft, MealQuestion, Pace,
+  AboutYou, AnalyzeMealRequest, Goal, LogMealResponse, LogWeightResponse, Meal, MealDraft, MealQuestion, Pace,
   Profile, ProfileView, Progress, Reward, SaveProfileRequest, Sex, TargetOption, TargetOptions,
   TodayView, WeighIn, WeightReading,
 } from "../../../lib/contract";
@@ -106,7 +107,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const api = {
   today: () => call<TodayView>("GET", "/today"),
-  analyzeMeal: (photo: PhotoInput) => call<MealDraft>("POST", "/meals/analyze", photo),
+  analyzeMeal: (req: AnalyzeMealRequest) => call<MealDraft>("POST", "/meals/analyze", req),
   logMeal: (req: LogMealRequest) => call<LogMealResponse>("POST", "/meals", req),
   updateMeal: (id: string, req: UpdateMealRequest) => call<Meal>("PATCH", `/meals/${id}`, req),
   deleteMeal: (id: string) => call<{ ok: true }>("DELETE", `/meals/${id}`),

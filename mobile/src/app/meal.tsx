@@ -6,7 +6,7 @@
 
 import { Image } from "expo-image";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated, {
   FadeIn,
@@ -17,15 +17,16 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Chip, IconButton, T } from "@/components/ui";
-import { ApiFailure, api, nowWithOffset, requestId, type MealDraft } from "@/lib/api";
-import type { LogMealRequest } from "../../../lib/contract";
+import { Button, Chip, IconButton, PressScale, T } from "@/components/ui";
+import { ApiFailure, api, nowWithOffset, requestId, type AnalyzeMealRequest, type MealDraft } from "@/lib/api";
+import type { LogMealRequest, PhotoInput } from "../../../lib/contract";
 import { rejectedForSure, useHoldWhile } from "@/lib/hold";
 import { keepMealPhoto, prepareForUpload } from "@/lib/photos";
 import { celebrate, photoFiled, refreshToday } from "@/lib/store";
 import { font, radius, space, usePalette } from "@/lib/theme";
 
 type Phase =
+  | { kind: "describe" }
   | { kind: "reading"; step: "preparing" | "looking" }
   | { kind: "draft"; draft: MealDraft }
   | { kind: "notFood" }
@@ -69,19 +70,43 @@ function Reading({ step }: { step: "preparing" | "looking" })
   );
 }
 
+function initialPhase(uri?: string, describe?: string): Phase
+{
+  if (uri) {
+    return { kind: "reading", step: "preparing" };
+  }
+  if (describe === "1") {
+    return { kind: "describe" };
+  }
+  return { kind: "draft", draft: typedDraft() };
+}
+
 export default function MealScreen()
 {
-  const { uri } = useLocalSearchParams<{ uri?: string }>();
+  const { uri, describe } = useLocalSearchParams<{ uri?: string; describe?: string }>();
   const p = usePalette();
   const insets = useSafeAreaInsets();
 
-  const [phase, setPhase] = useState<Phase>(uri ? { kind: "reading", step: "preparing" } : { kind: "draft", draft: typedDraft() });
+  const [phase, setPhase] = useState<Phase>(() => initialPhase(uri, describe));
   const [choices, setChoices] = useState<number[]>([]);
-  const [typing, setTyping] = useState(!uri);
+  const [typing, setTyping] = useState(() => !uri && describe !== "1");
   const [typed, setTyped] = useState("");
+  const [note, setNote] = useState("");
+  const [showDetails, setShowDetails] = useState(false);
+  const [reEstimating, setReEstimating] = useState(false);
+  const [reEstimateError, setReEstimateError] = useState<string | null>(null);
+  const [fromDescribe, setFromDescribe] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const upload = useRef<{ uri: string } | null>(null);
+  const uploadInput = useRef<PhotoInput | null>(null);
+  const lastAnalyze = useRef<AnalyzeMealRequest | null>(null);
+  /** Bumped by every estimate request; an answer applies only if it is still the latest. */
+  const estimateSeq = useRef(0);
+  const reEstimateBusy = useRef(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const draftY = useRef(0);
+  const detailsY = useRef(0);
   /**
    * The request as first sent. If its answer never arrived it may have been
    * logged, so a retry sends exactly this again (same id, same numbers) and
@@ -117,6 +142,52 @@ export default function MealScreen()
   /** Bumped by "Try again" so the effect below reads the photo once more. */
   const [attempt, setAttempt] = useState(0);
 
+  const noteStyle = useMemo(() => ([
+    styles.noteInput,
+    { backgroundColor: p.sunk, color: p.ink },
+  ]), [p.sunk, p.ink]);
+
+  function applyDraft(draft: MealDraft, described: boolean): void
+  {
+    setFromDescribe(described);
+    setChoices(draft.questions.map((q) => q.defaultIndex));
+    setPhase({ kind: "draft", draft });
+  }
+
+  function failAnalyze(error: unknown): void
+  {
+    if (error instanceof ApiFailure && error.status === 401) {
+      router.replace("/sign-in");
+      return;
+    }
+    setPhase({
+      kind: "failed",
+      message: error instanceof Error ? error.message : "Couldn’t read that photo.",
+    });
+  }
+
+  async function finishAnalyze(req: AnalyzeMealRequest): Promise<void>
+  {
+    lastAnalyze.current = req;
+    const mine = ++estimateSeq.current;
+    try {
+      const draft = await api.analyzeMeal(req);
+      if (mine !== estimateSeq.current) {
+        return;
+      }
+      if (!draft.isFood) {
+        setPhase({ kind: "notFood" });
+        return;
+      }
+      const described = !uri && !("imageBase64" in req);
+      applyDraft(draft, described);
+    } catch (error) {
+      if (mine === estimateSeq.current) {
+        failAnalyze(error);
+      }
+    }
+  }
+
   useEffect(() => {
     if (!uri) {
       return;
@@ -126,10 +197,12 @@ export default function MealScreen()
       try {
         const prepared = await prepareForUpload(uri);
         upload.current = { uri: prepared.uri };
+        uploadInput.current = prepared.input;
         if (!live) {
           return;
         }
         setPhase({ kind: "reading", step: "looking" });
+        lastAnalyze.current = prepared.input;
         const draft = await api.analyzeMeal(prepared.input);
         if (!live) {
           return;
@@ -144,17 +217,83 @@ export default function MealScreen()
         if (!live) {
           return;
         }
-        if (error instanceof ApiFailure && error.status === 401) {
-          router.replace("/sign-in");
-          return;
-        }
-        setPhase({ kind: "failed", message: error instanceof Error ? error.message : "Couldn’t read that photo." });
+        failAnalyze(error);
       }
     })();
     return () => {
       live = false;
     };
   }, [uri, attempt]);
+
+  async function estimateFromNote(): Promise<void>
+  {
+    const trimmed = note.trim();
+    if (!trimmed) {
+      return;
+    }
+    setPhase({ kind: "reading", step: "looking" });
+    await finishAnalyze({ note: trimmed });
+  }
+
+  async function updateEstimate(): Promise<void>
+  {
+    const input = uploadInput.current;
+    const current = phase.kind === "draft" ? phase.draft : null;
+    const trimmed = note.trim();
+    // Once a log is sent (or timed out and locked), the shown meal must stay what "Try again" sends.
+    // The ref stops a second tap landing before the re-render disables the button.
+    if (!input || !current || !trimmed || locked || saving || reEstimateBusy.current) {
+      return;
+    }
+    const req: AnalyzeMealRequest = { ...input, note: trimmed };
+    lastAnalyze.current = req;
+    reEstimateBusy.current = true;
+    const mine = ++estimateSeq.current;
+    setReEstimating(true);
+    setReEstimateError(null);
+    try {
+      const draft = await api.analyzeMeal(req);
+      if (mine !== estimateSeq.current) {
+        return;
+      }
+      if (!draft.isFood) {
+        setReEstimateError("That doesn’t sound like food. Try different details.");
+        return;
+      }
+      applyDraft(draft, false);
+      setReEstimateError(null);
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) {
+        router.replace("/sign-in");
+        return;
+      }
+      if (mine === estimateSeq.current) {
+        setReEstimateError(error instanceof Error ? error.message : "Couldn’t update that estimate.");
+      }
+    } finally {
+      reEstimateBusy.current = false;
+      setReEstimating(false);
+    }
+  }
+
+  function retryAnalyze(): void
+  {
+    const req = lastAnalyze.current;
+    if (req && "imageBase64" in req) {
+      setPhase({ kind: "reading", step: "preparing" });
+      setAttempt((n) => n + 1);
+      return;
+    }
+    if (req) {
+      setPhase({ kind: "reading", step: "looking" });
+      void finishAnalyze(req);
+      return;
+    }
+    if (uri) {
+      setPhase({ kind: "reading", step: "preparing" });
+      setAttempt((n) => n + 1);
+    }
+  }
 
   const draft = phase.kind === "draft" ? phase.draft : null;
   const typedKcal = typed.trim() === "" ? null : Number.parseInt(typed, 10);
@@ -171,7 +310,7 @@ export default function MealScreen()
     return Math.max(0, draft.estimateKcal + delta);
   }, [draft, choices, override]);
 
-  const canLog = draft !== null && !(typing && override === null) && kcal <= 10_000;
+  const canLog = draft !== null && !(typing && override === null) && kcal <= 10_000 && !reEstimating;
 
   async function log(): Promise<void>
   {
@@ -230,6 +369,7 @@ export default function MealScreen()
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: p.ground }}>
       <Stack.Screen options={{ gestureEnabled: !saving }} />
       <ScrollView
+        ref={scroll}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: insets.top + space(3),
@@ -242,7 +382,9 @@ export default function MealScreen()
             <Image source={{ uri }} style={[styles.photo, { backgroundColor: p.sunk }]} contentFit="cover" transition={120} />
           ) : (
             <View style={[styles.photo, styles.noPhoto, { backgroundColor: p.accentSoft }]}>
-              <T variant="title" color={p.accent}>Type it in</T>
+              <T variant="title" color={p.accent}>
+                {typing ? "Type it in" : "Describe it"}
+              </T>
             </View>
           )}
           <View style={styles.close}>
@@ -262,12 +404,50 @@ export default function MealScreen()
 
         {phase.kind === "reading" ? <Reading step={phase.step} /> : null}
 
+        {phase.kind === "describe" ? (
+          <View style={{ marginTop: space(6), gap: space(4) }}>
+            <TextInput
+              autoFocus
+              value={note}
+              onChangeText={setNote}
+              placeholder="What did you eat? e.g. two slices of toast with butter and a flat white"
+              placeholderTextColor={p.inkMuted}
+              multiline
+              maxLength={500}
+              style={noteStyle}
+              testID="meal-note"
+            />
+            <Button
+              label="Estimate"
+              onPress={() => void estimateFromNote()}
+              disabled={note.trim() === ""}
+              testID="meal-describe-go"
+            />
+            <Button
+              label="Type the number instead"
+              kind="ghost"
+              onPress={() => {
+                setFromDescribe(false);
+                setTyping(true);
+                setPhase({ kind: "draft", draft: typedDraft() });
+              }}
+              style={{ alignSelf: "flex-start", paddingHorizontal: 0 }}
+            />
+          </View>
+        ) : null}
+
         {phase.kind === "notFood" ? (
           <Animated.View entering={FadeIn} style={{ marginTop: space(6), gap: space(2) }}>
-            <T variant="title">No food in that one</T>
-            <T variant="body" muted>Try again with the plate in frame, or type the number.</T>
+            <T variant="title">{uri ? "No food in that one" : "No food in that"}</T>
+            <T variant="body" muted>
+              {uri ? "Try again with the plate in frame, or type the number." : "Say what you ate, or type the number."}
+            </T>
             <View style={{ gap: space(3), marginTop: space(4) }}>
-              <Button label="Retake" icon="camera" onPress={() => router.replace({ pathname: "/snap", params: { mode: "meal" } })} />
+              {uri ? (
+                <Button label="Retake" icon="camera" onPress={() => router.replace({ pathname: "/snap", params: { mode: "meal" } })} />
+              ) : (
+                <Button label="Change description" onPress={() => setPhase({ kind: "describe" })} testID="meal-redescribe" />
+              )}
               <Button
                 label="Type it instead"
                 kind="ghost"
@@ -285,14 +465,7 @@ export default function MealScreen()
             <T variant="title">Couldn’t read it</T>
             <T variant="body" muted>{phase.message}</T>
             <View style={{ gap: space(3), marginTop: space(4) }}>
-              <Button
-                label="Try again"
-                onPress={() => {
-                  setPhase({ kind: "reading", step: "preparing" });
-                  setAttempt((n) => n + 1);
-                }}
-                testID="meal-retry"
-              />
+              <Button label="Try again" onPress={retryAnalyze} testID="meal-retry" />
               <Button
                 label="Type it instead"
                 kind="ghost"
@@ -306,12 +479,70 @@ export default function MealScreen()
         ) : null}
 
         {draft ? (
-          <Animated.View entering={FadeIn.duration(220)} style={{ marginTop: space(5) }}>
-            {uri ? <T variant="title" testID="meal-title">{draft.title}</T> : null}
+          <Animated.View
+            entering={FadeIn.duration(220)}
+            style={{ marginTop: space(5) }}
+            onLayout={(e) => {
+              draftY.current = e.nativeEvent.layout.y;
+            }}
+          >
+            {uri || fromDescribe ? <T variant="title" testID="meal-title">{draft.title}</T> : null}
             <View style={styles.kcalRow}>
               <T variant="display" numeric testID="meal-kcal">{kcal.toLocaleString()}</T>
               <T variant="label" muted style={{ marginLeft: space(2), marginBottom: space(2) }}>kcal</T>
             </View>
+            {uri && !typing && !showDetails && !locked && !saving ? (
+              <PressScale
+                onPress={() => setShowDetails(true)}
+                accessibilityLabel="Add details"
+                style={styles.addDetails}
+                testID="meal-add-details"
+              >
+                <T variant="label" color={p.accent}>Add details</T>
+              </PressScale>
+            ) : null}
+            {uri && showDetails && !locked ? (
+              <View
+                style={{ marginTop: space(3), gap: space(3) }}
+                onLayout={(e) => {
+                  detailsY.current = e.nativeEvent.layout.y;
+                }}
+              >
+                <TextInput
+                  value={note}
+                  onFocus={() => {
+                    // The box sits under the photo; lift it to the top once the keyboard is up.
+                    setTimeout(() => {
+                      scroll.current?.scrollTo({ y: Math.max(0, draftY.current + detailsY.current - space(4)), animated: true });
+                    }, 250);
+                  }}
+                  onChangeText={setNote}
+                  placeholder="e.g. cooked in butter, ate about half"
+                  placeholderTextColor={p.inkMuted}
+                  multiline
+                  maxLength={500}
+                  editable={!reEstimating && !saving}
+                  style={noteStyle}
+                  testID="meal-note"
+                />
+                {reEstimateError ? <T variant="label" color={p.danger}>{reEstimateError}</T> : null}
+                <Button
+                  label="Update estimate"
+                  onPress={() => void updateEstimate()}
+                  loading={reEstimating}
+                  disabled={reEstimating || saving || !note.trim()}
+                  testID="meal-note-go"
+                />
+              </View>
+            ) : null}
+            {fromDescribe && !typing && !locked && !saving ? (
+              <Button
+                label="Change description"
+                kind="ghost"
+                onPress={() => setPhase({ kind: "describe" })}
+                style={{ marginTop: space(3), alignSelf: "flex-start", paddingHorizontal: 0 }}
+              />
+            ) : null}
             {draft.items.length > 0 && override === null ? (
               <T variant="small" muted>
                 {draft.items.map((item) => `${item.name} ${item.kcal}`).join("  ·  ")}
@@ -334,7 +565,7 @@ export default function MealScreen()
                         key={option.label}
                         label={option.label}
                         selected={(choices[qi] ?? question.defaultIndex) === oi}
-                        disabled={locked || saving}
+                        disabled={locked || saving || reEstimating}
                         onPress={() => setChoices((current) => {
                           const copy = draft.questions.map((q, i) => current[i] ?? q.defaultIndex);
                           copy[qi] = oi;
@@ -418,5 +649,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: space(4),
     fontFamily: font.display,
     fontSize: 28,
+  },
+  noteInput: {
+    borderRadius: radius.row,
+    padding: space(4),
+    fontFamily: font.body,
+    fontSize: 17,
+    minHeight: 96,
+    textAlignVertical: "top",
+  },
+  addDetails: {
+    marginTop: space(2),
+    minHeight: 44,
+    justifyContent: "center",
+    alignSelf: "flex-start",
   },
 });

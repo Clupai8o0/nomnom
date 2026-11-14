@@ -140,7 +140,7 @@ function NoCamera({ mode, canAsk, onAsk }: { mode: Mode; canAsk: boolean; onAsk:
       <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: space(6) }}>
         <T variant="title">{mode === "scale" ? "Show nomnom your scale" : "Show nomnom your food"}</T>
         <T variant="body" muted style={{ marginTop: space(2) }}>
-          The camera is how you log. Photos stay on your phone; only a small copy is sent to read the numbers.
+          Snap it or describe it. Photos stay on your phone; only a small copy is sent to read the numbers.
         </T>
       </View>
       <View style={{ paddingHorizontal: space(5), gap: space(3) }}>
@@ -151,7 +151,14 @@ function NoCamera({ mode, canAsk, onAsk }: { mode: Mode; canAsk: boolean; onAsk:
         />
         {mode === "scale" ? (
           <Button label="Type it instead" kind="soft" onPress={() => next("scale", null)} testID="nocam-type" />
-        ) : null}
+        ) : (
+          <Button
+            label="Describe it instead"
+            kind="soft"
+            onPress={() => router.replace({ pathname: "/meal", params: { describe: "1" } })}
+            testID="nocam-describe"
+          />
+        )}
         <Button label="Pick a photo instead" kind="ghost" icon="images" onPress={() => void fromLibrary(mode)} />
       </View>
     </View>
@@ -271,7 +278,16 @@ export default function Snap()
             <PressScale onPress={() => next("scale", null)} accessibilityLabel="Type it instead" style={styles.typeIt} testID="snap-type">
               <T variant="label" color="#FFFFFF">Type it</T>
             </PressScale>
-          ) : null}
+          ) : (
+            <PressScale
+              onPress={() => router.replace({ pathname: "/meal", params: { describe: "1" } })}
+              accessibilityLabel="Describe it instead"
+              style={styles.typeIt}
+              testID="snap-describe"
+            >
+              <T variant="label" color="#FFFFFF">Describe</T>
+            </PressScale>
+          )}
         </View>
       </View>
     </View>

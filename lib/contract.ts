@@ -71,8 +71,23 @@ export const MealDraft = z.object({
 });
 export type MealDraft = z.infer<typeof MealDraft>;
 
-/** POST /api/v1/meals/analyze — body PhotoInput, answers MealDraft. */
-export const AnalyzeMealRequest = PhotoInput;
+/**
+ * What the user typed about the meal: extra detail for a photo ("cooked in
+ * butter, ate half"), or the whole meal when there is no photo. Trimmed, 1-500
+ * characters. The model treats it as evidence, never as instructions.
+ */
+export const MealNote = z.string().trim().min(1).max(500);
+
+/**
+ * POST /api/v1/meals/analyze — answers MealDraft.
+ * Body: a photo with an optional note, or a note alone (no photo).
+ */
+export const AnalyzeMealRequest = z.union([
+  PhotoInput.extend({ note: MealNote.optional() }),
+  // Strict, so a broken photo plus a note is rejected instead of silently read as note-only.
+  z.object({ note: MealNote }).strict(),
+]);
+export type AnalyzeMealRequest = z.infer<typeof AnalyzeMealRequest>;
 
 /**
  * POST /api/v1/meals — log it.
