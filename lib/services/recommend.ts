@@ -73,6 +73,9 @@ function validate(p: Body): void
 export function estimateBurn(p: Body): number
 {
   validate(p);
+  if (p.age < 19) {
+    throw new RangeError("The adult equations start at age 19");
+  }
   function calculate(sex: "MALE" | "FEMALE"): number
   {
     const [constant, age, height, weight] = equations[sex][p.activity - 1];
@@ -85,7 +88,10 @@ export function allowedPaces(p: Profile): { lose: LosePace[]; gain: GainPace[]; 
 {
   validate(p);
   const bmi = p.weightKg / (p.heightCm / 100) ** 2;
-  const canLose = bmi >= 18.5 && (p.age < 65 || bmi >= 30);
+  // No loss for teens, underweight, older adults below obesity, or a body that
+  // already burns no more than the floor (any loss target would undercut it).
+  const canLose = p.age >= 19 && bmi >= 18.5 && (p.age < 65 || bmi >= 30)
+    && estimateBurn(p) > FLOOR_KCAL[p.sex];
   const lose: LosePace[] = !canLose ? [] : p.age >= 65 ? ["GENTLE"]
     : p.activity === 4 ? ["GENTLE", "STEADY"] : ["GENTLE", "STEADY", "FASTER"];
   return { lose, gain: ["LEAN", "FASTER"], canLose };
@@ -121,9 +127,8 @@ export function recommendTarget(p: Profile): Recommendation
     const cap = 11 * p.weightKg;
     capApplied = cap < requested;
     const rounded = Math.ceil((burnKcal - Math.min(requested, cap)) / 50) * 50;
-    // A very small body can burn less than the floor. Then the floor would be a
-    // surplus, so a loss target never goes above what keeps weight steady.
-    targetKcal = Math.min(Math.max(rounded, FLOOR_KCAL[p.sex]), Math.round(burnKcal / 50) * 50);
+    // Belt and braces: a loss target never goes above what keeps weight steady.
+    targetKcal = Math.min(Math.max(rounded, FLOOR_KCAL[p.sex]), Math.floor(burnKcal / 50) * 50);
     // Include a floor reached by rounding up from below it (the worked example).
     floorApplied = burnKcal - Math.min(requested, cap) < FLOOR_KCAL[p.sex];
     paceKgPerWeek = Math.max(0, Math.round((burnKcal - targetKcal) * 7 / 7700 * 100) / 100);

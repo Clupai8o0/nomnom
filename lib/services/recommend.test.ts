@@ -86,10 +86,12 @@ describe("safety and paces", () => {
     expect(recommendTarget(base)).toMatchObject({ capApplied: false, floorApplied: false });
   });
 
-  it("never sets a loss target above maintenance when burn is under the floor", () => {
+  it("offers no loss when burn is at or under the floor", () => {
     const small: Profile = { ...base, sex: "MALE", age: 64, heightCm: 120, weightKg: 36 };
     expect(estimateBurn(small)).toBeLessThan(FLOOR_KCAL.MALE);
-    expect(recommendTarget(small)).toMatchObject({ targetKcal: 1350, paceKgPerWeek: 0 });
+    expect(allowedPaces(small)).toMatchObject({ canLose: false, lose: [] });
+    expect(() => recommendTarget(small)).toThrow(RangeError);
+    expect(recommendTarget({ ...small, goal: "KEEP" })).toMatchObject({ targetKcal: 1350 });
   });
 
   it("supports both gain paces without reporting a loss pace", () => {
@@ -115,8 +117,14 @@ describe("input ranges", () => {
     });
   }
 
-  it.each([0, 19, 120])("accepts age boundary %i", (age) => {
+  it.each([19, 120])("accepts age boundary %i", (age) => {
     expect(() => estimateBurn({ ...base, age })).not.toThrow();
+  });
+
+  it.each([0, 18])("keeps the adult equations away from age %i", (age) => {
+    expect(() => estimateBurn({ ...base, age })).toThrow(RangeError);
+    expect(allowedPaces({ ...base, age })).toMatchObject({ canLose: false, lose: [] });
+    expect(recommendTarget({ ...base, age })).toEqual({ kind: "NONE", reason: "UNDER_19" });
   });
 
   it.each([100, 250])("accepts height boundary %i", (heightCm) => {
