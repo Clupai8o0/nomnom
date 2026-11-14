@@ -285,7 +285,7 @@ export default function Snap()
               style={styles.typeIt}
               testID="snap-describe"
             >
-              <T variant="label" color="#FFFFFF">Describe</T>
+              <T variant="label" color="#FFFFFF" numberOfLines={1}>Describe</T>
             </PressScale>
           )}
         </View>
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: space(8),
   },
-  side: { width: 88, alignItems: "center" },
+  side: { width: 104, alignItems: "center" },
   shutterRing: {
     width: 84,
     height: 84,

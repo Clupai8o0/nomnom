@@ -34,7 +34,10 @@ export function normalizeMealDraft(raw: RawMeal): MealDraft
   return {
     isFood: true, title: raw.title.trim().slice(0, 60) || "Meal",
     estimateKcal: integer(estimateKcal, 0, 5000),
-    items: raw.items.slice(0, 6).map((i) => ({ name: i.name.trim(), kcal: integer(i.kcal, 0, 5000) })),
+    // A zero-kcal "item" is the model padding the list (rounding, allowances), never food worth showing.
+    items: raw.items.slice(0, 6)
+      .map((i) => ({ name: i.name.trim(), kcal: integer(i.kcal, 0, 5000) }))
+      .filter((i) => i.kcal > 0 && i.name !== ""),
     questions,
   };
 }

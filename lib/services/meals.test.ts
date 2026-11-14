@@ -97,6 +97,13 @@ describe("mealKcal", () => {
     expect(() => mealKcal(draft, choices, null)).toThrow(expect.objectContaining({ code: "INVALID_INPUT" }));
   });
 
+  it("drops zero-kcal and unnamed padding items", () => {
+    const d = normalizeMealDraft({ ...raw, items: [
+      { name: "Toast", kcal: 200 }, { name: "Rounding margin", kcal: 0 }, { name: " ", kcal: 40 },
+    ] });
+    expect(d.items).toEqual([{ name: "Toast", kcal: 200 }]);
+  });
+
   it("requires an override for a non-food draft", () => {
     const empty = normalizeMealDraft({ ...raw, isFood: false });
     expect(() => mealKcal(empty, [], null)).toThrow(expect.objectContaining({ code: "INVALID_INPUT" }));
@@ -142,10 +149,11 @@ describe("draft normalization", () => {
       { label: "Less", kcalDelta: -9000 },
     ] };
     const d = normalizeMealDraft({ ...raw, title: ` ${"x".repeat(80)} `,
-      estimateKcal: 9000.8, questions: Array(6).fill(question), items: [{ name: "Rice", kcal: -5 }] });
+      estimateKcal: 9000.8, questions: Array(6).fill(question), items: [{ name: "Rice", kcal: -5 }, { name: "Cake", kcal: 9000 }] });
     expect(d.title).toHaveLength(60);
     expect(d.estimateKcal).toBe(5000);
-    expect(d.items[0].kcal).toBe(0);
+    // A negative item clamps to zero and is then dropped as padding.
+    expect(d.items).toEqual([{ name: "Cake", kcal: 5000 }]);
     expect(d.questions.map((q) => q.id)).toEqual(["q1", "q2", "q3"]);
     expect(d.questions[0].options.map((o) => o.kcalDelta)).toEqual([0, 2000, -2000]);
     expect(normalizeMealDraft({ ...raw, estimateKcal: 720.6 }).estimateKcal).toBe(721);

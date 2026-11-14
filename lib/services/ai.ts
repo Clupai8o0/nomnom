@@ -54,6 +54,8 @@ A brand, pack size or amount they name beats a typical serving. For each item, e
 convert to kcal with a typical energy density for that food as served. Use Australian products where relevant.
 Use a short, plain title of at most five words, such as "Chicken burrito bowl".
 Give the total estimate in kcal and up to six items with their kcal; their sum should match the total.
+List only foods and drinks the user ate. Never add rounding, margin, allowance or zero-kcal items to make the sum fit;
+change the total instead.
 Ask zero to three questions, only when the description leaves out something that would change the total by at least 50 kcal.
 Useful uncertainties include hidden oil or butter, sauce, a portion different from a typical home serving,
 sugar in a drink, or whether the user ate all of it. Do not ask about ingredients or amounts already described.
