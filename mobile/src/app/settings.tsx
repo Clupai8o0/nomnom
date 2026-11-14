@@ -364,7 +364,8 @@ export default function Settings()
           <Switch
             value={tracking}
             onValueChange={(on) => void toggleTrack(on)}
-            trackColor={{ false: p.sunk, true: p.accent }}
+            trackColor={{ false: p.inkMuted, true: p.accent }}
+            ios_backgroundColor={p.inkMuted}
             thumbColor={tracking ? p.onAccent : p.surface}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityLabel="Just track, hide the daily number"

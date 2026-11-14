@@ -63,7 +63,7 @@ export function T({
 }
 
 export function PressScale({
-  children, onPress, disabled, style, haptic = true, accessibilityLabel, selected, testID,
+  children, onPress, disabled, style, haptic = true, accessibilityLabel, selected, testID, dim = true,
 }: {
   children: ReactNode;
   onPress?: () => void;
@@ -74,6 +74,8 @@ export function PressScale({
   /** For choices: read out as selected or not. */
   selected?: boolean;
   testID?: string;
+  /** Fade when disabled. Off for controls that draw their own solid disabled look. */
+  dim?: boolean;
 })
 {
   const scale = useSharedValue(1);
@@ -97,7 +99,7 @@ export function PressScale({
         }
         onPress?.();
       }}
-      style={[style, animated, disabled ? { opacity: 0.45 } : null]}
+      style={[style, animated, disabled && dim ? { opacity: 0.45 } : null]}
     >
       {children}
     </AnimatedPressable>
@@ -118,18 +120,22 @@ export function Button({
 })
 {
   const p = usePalette();
-  const bg = kind === "primary" ? p.accent : kind === "soft" ? p.accentSoft : "transparent";
-  const fg = kind === "primary" ? p.onAccent : kind === "danger" ? p.danger : p.accent;
+  // Disabled is solid grey with muted ink, never a faded orange (owner, 14 Nov 2026).
+  const off = Boolean(disabled) && !loading;
+  const filled = kind === "primary" || kind === "soft";
+  const bg = off ? (filled ? p.sunk : "transparent") : kind === "primary" ? p.accent : kind === "soft" ? p.accentSoft : "transparent";
+  const fg = off ? p.inkMuted : kind === "primary" ? p.onAccent : kind === "danger" ? p.danger : p.accent;
   return (
     <PressScale
       testID={testID}
       accessibilityLabel={label}
       onPress={onPress}
       disabled={disabled || loading}
+      dim={false}
       style={[
         styles.button,
         { backgroundColor: bg },
-        kind === "primary" ? lift(p, 1) : null,
+        kind === "primary" && !off ? lift(p, 1) : null,
         style,
       ]}
     >

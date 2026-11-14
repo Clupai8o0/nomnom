@@ -56,11 +56,11 @@ const dark: Palette = {
   // Dark soft tones are plain raised greys, never a faded tint: a see-through
   // yellow or orange on near-black reads as mud (owner, 14 Nov 2026). Colour
   // in dark mode comes only from solid accent and gold marks.
-  accentSoft: "#2C2724",
+  accentSoft: "#38312C",
   onAccent: "#1C0E08",
   danger: "#FF8C86",
   gold: "#F6C766",
-  goldSoft: "#242020",
+  goldSoft: "#332D28",
   shadow: "#000000",
   scrim: "rgba(0, 0, 0, 0.6)",
 };
@@ -89,7 +89,9 @@ export type ThemeChoice = "system" | "light" | "dark";
 
 const THEME_KEY = "nomnom_theme";
 let choice: ThemeChoice = "system";
-let loaded = false;
+let loading: Promise<void> | null = null;
+let picked = false;
+let writes: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void
@@ -108,23 +110,24 @@ function apply(next: ThemeChoice): void
   listeners.forEach((listener) => listener());
 }
 
-/** Reads the saved choice once at start-up. Resolves even if storage fails. */
-export async function loadThemeChoice(): Promise<void>
+/** Reads the saved choice once at start-up. Every caller waits on the same read; it never rejects. */
+export function loadThemeChoice(): Promise<void>
 {
-  if (loaded) {
-    return;
-  }
-  loaded = true;
-  const saved = await SecureStore.getItemAsync(THEME_KEY).catch(() => null);
-  if (saved === "light" || saved === "dark") {
-    apply(saved);
-  }
+  loading ??= SecureStore.getItemAsync(THEME_KEY).catch(() => null).then((saved) => {
+    // A pick made while the read was in flight wins over the stored one.
+    if (!picked && (saved === "light" || saved === "dark")) {
+      apply(saved);
+    }
+  });
+  return loading;
 }
 
 export function setThemeChoice(next: ThemeChoice): void
 {
+  picked = true;
   apply(next);
-  void SecureStore.setItemAsync(THEME_KEY, next).catch(() => undefined);
+  // One write at a time, in tap order, so the last chip tapped is what's saved.
+  writes = writes.then(() => SecureStore.setItemAsync(THEME_KEY, next)).catch(() => undefined);
 }
 
 export function useThemeChoice(): ThemeChoice

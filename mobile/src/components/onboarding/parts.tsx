@@ -8,7 +8,6 @@ import { Children, useEffect, useRef, useState } from "react";
 import {
   StyleSheet,
   Text,
-  useColorScheme,
   View,
   type StyleProp,
   type TextStyle,
@@ -23,7 +22,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { PressScale } from "@/components/ui";
-import { font, lift, usePalette } from "@/lib/theme";
+import { font, lift, usePalette, useScheme } from "@/lib/theme";
 
 /** Counts a number toward `to`, ease-out, on the JS thread (it is one label). */
 export function useCount(to: number, ms = 520): number
@@ -303,8 +302,10 @@ export function Dots({
 })
 {
   const p = usePalette();
-  const scheme = useColorScheme();
+  const scheme = useScheme();
   const future = scheme === "dark" ? "#3a342f" : p.sunk;
+  // Done steps are a solid muted ink, never a see-through accent (faded orange reads as mud on dark).
+  const done = p.inkMuted;
 
   return (
     <View
@@ -320,6 +321,7 @@ export function Dots({
           past={i < index}
           current={i === index}
           futureColor={future}
+          doneColor={done}
         />
       ))}
     </View>
@@ -331,11 +333,13 @@ function Dot({
   current,
   accent,
   futureColor,
+  doneColor,
 }: {
   past: boolean;
   current: boolean;
   accent: string;
   futureColor: string;
+  doneColor: string;
 })
 {
   const scale = useSharedValue(current ? 1.5 : 1);
@@ -345,8 +349,7 @@ function Dot({
 
   const style = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
-    backgroundColor: current ? accent : past ? accent : futureColor,
-    opacity: past && !current ? 0.35 : 1,
+    backgroundColor: current ? accent : past ? doneColor : futureColor,
   }));
 
   return <Animated.View style={[styles.dot, style]} />;
