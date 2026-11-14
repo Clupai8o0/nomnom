@@ -2,6 +2,7 @@ import { LogWeightRequest, PhotoInput } from "@/lib/contract";
 import type { LogWeightResponse, WeighIn, WeightReading } from "@/lib/contract";
 import type { WeightLog } from "@/lib/generated/prisma/client";
 import { readScale, type RawScale } from "./ai";
+import { enqueueWeightUpsert } from "./glowup";
 import { withLoggingReward } from "./logging";
 import { fromDateColumn, localDateFor, notAhead, toDateColumn } from "./time";
 import type { Actor } from "./types";
@@ -31,12 +32,14 @@ export async function logWeight(actor: Actor, request: LogWeightRequest): Promis
   const req = LogWeightRequest.parse(request);
   const { record, reward } = await withLoggingReward(actor,
     (tx) => tx.weightLog.findFirst({ where: { userId: actor.userId, clientRequestId: req.clientRequestId, deletedAt: null } }),
-    (tx) => {
+    async (tx) => {
       const measuredAt = notAhead(new Date(req.measuredAt));
-      return tx.weightLog.create({ data: {
+      const row = await tx.weightLog.create({ data: {
         userId: actor.userId, measuredAt, localDate: toDateColumn(localDateFor(actor, measuredAt)),
         kg: req.kg, source: req.fromPhoto ? "PHOTO" : "MANUAL", clientRequestId: req.clientRequestId,
       } });
+      await enqueueWeightUpsert(tx, actor.userId, row);
+      return row;
     });
   return { weighIn: toWeighIn(record), reward };
 }

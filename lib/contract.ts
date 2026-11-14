@@ -319,3 +319,20 @@ export type ProfileView = z.infer<typeof ProfileView>;
  */
 export const SaveProfileRequest = Profile.extend({ applyTarget: z.boolean() });
 export type SaveProfileRequest = z.infer<typeof SaveProfileRequest>;
+
+// ─── Glow Up link ───────────────────────────────────────────────────────────
+
+/** POST /api/v1/glowup — claim a one-time link code from Glow Up. */
+export const ConnectGlowupRequest = z.object({
+  code: z.string().trim().min(8).max(32),
+});
+export type ConnectGlowupRequest = z.infer<typeof ConnectGlowupRequest>;
+
+/** GET /api/v1/glowup — whether this account pushes logs to Glow Up. */
+export const GlowupStatus = z.object({
+  connected: z.boolean(),
+  broken: z.boolean(),
+  memberLabel: z.string().nullable(),
+  pendingCount: z.number().int().min(0),
+});
+export type GlowupStatus = z.infer<typeof GlowupStatus>;

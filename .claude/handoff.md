@@ -1,3 +1,10 @@
+# Glow Up link (14 Nov 2026, branch `mc/glowup-link`, this worktree)
+
+- Meals and weigh-ins push to Glow Up through an outbox; contract in the Glow Up repo `docs/lite.md`. Code: `lib/services/glowup.ts`, routes `app/api/v1/glowup/*`, Settings card in `mobile/src/app/settings.tsx`.
+- Committed on `mc/glowup-link`, not pushed; 192 tests, tsc and eslint pass; Codex x5 and Grok x1 reviews folded in.
+- Before deploy: Prisma migration `20261114120000_glowup_link`, env `GLOWUP_TOKEN_KEY` (`openssl rand -base64 32`). Weight delete is not sent: there is no delete-weight API yet.
+- Full plan and live steps: Glow Up worktree `mc-while-building-the-ui-and-experience-wil-39d30a/.claude/handoff.md`.
+
 # nomnom v2 handoff (12 Nov 2026)
 
 Branch `mc/revamp-mobile-photo-tracker-7f421d`, worktree

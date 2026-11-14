@@ -7,6 +7,7 @@ import { resolveActor } from "./actor";
 const STATUS = { UNAUTHORIZED: 401, NOT_FOUND: 404, INVALID_INPUT: 400, CONFLICT: 409, AI_UNAVAILABLE: 503 } as const;
 type Context = { params: Promise<{ id?: string }> };
 type Handler = (req: Request, context: Context) => Promise<Response>;
+type RouteOptions = { glowupFlush?: boolean };
 
 function failure(error: unknown): Response
 {
@@ -27,9 +28,9 @@ function failure(error: unknown): Response
 }
 
 /** Authentication, wire validation and error translation only; logic stays in services. */
-export function jsonRoute<T>(schema: z.ZodType<T>, service: (actor: Actor, input: T, id: string) => Promise<unknown>): Handler;
-export function jsonRoute(schema: null, service: (actor: Actor, input: undefined, id: string) => Promise<unknown>): Handler;
-export function jsonRoute<T>(schema: z.ZodType<T> | null, service: (actor: Actor, input: T, id: string) => Promise<unknown>): Handler
+export function jsonRoute<T>(schema: z.ZodType<T>, service: (actor: Actor, input: T, id: string) => Promise<unknown>, options?: RouteOptions): Handler;
+export function jsonRoute(schema: null, service: (actor: Actor, input: undefined, id: string) => Promise<unknown>, options?: RouteOptions): Handler;
+export function jsonRoute<T>(schema: z.ZodType<T> | null, service: (actor: Actor, input: T, id: string) => Promise<unknown>, options?: RouteOptions): Handler
 {
   return async (req, context) => {
     try {
@@ -48,6 +49,12 @@ export function jsonRoute<T>(schema: z.ZodType<T> | null, service: (actor: Actor
       }
       const params = context?.params ? await context.params : undefined;
       const result = await service(actor, input, params?.id ?? "");
+      if (options?.glowupFlush) {
+        const { after } = await import("next/server");
+        const { flushGlowup } = await import("@/lib/services/glowup");
+        const userId = actor.userId;
+        after(() => flushGlowup(userId));
+      }
       return Response.json(result, { headers: { "Cache-Control": "no-store" } });
     } catch (error) {
       return failure(error);

@@ -3,6 +3,7 @@ import type { Meal, MealDraft, LogMealResponse } from "@/lib/contract";
 import type { Meal as MealRow } from "@/lib/generated/prisma/client";
 import { estimateMeal, type RawMeal } from "./ai";
 import { invalid, notFound } from "./errors";
+import { enqueueMealDelete, enqueueMealUpsert } from "./glowup";
 import { withLoggingReward } from "./logging";
 import { fromDateColumn, localDateFor, notAhead, toDateColumn } from "./time";
 import type { Actor } from "./types";
@@ -91,10 +92,10 @@ export async function logMeal(actor: Actor, request: LogMealRequest): Promise<Lo
   const req = LogMealRequest.parse(request);
   const { record, reward } = await withLoggingReward(actor,
     (tx) => tx.meal.findFirst({ where: { userId: actor.userId, clientRequestId: req.clientRequestId, deletedAt: null } }),
-    (tx) => {
+    async (tx) => {
       const occurredAt = notAhead(new Date(req.occurredAt));
       const kcal = mealKcal(req.draft, req.choices, req.kcalOverride);
-      return tx.meal.create({ data: {
+      const meal = await tx.meal.create({ data: {
         userId: actor.userId, occurredAt, localDate: toDateColumn(localDateFor(actor, occurredAt)),
         title: req.draft.title.trim().slice(0, 120) || "Meal", kcal, estimateKcal: req.draft.estimateKcal,
         source: req.kcalOverride === null ? "PHOTO" : "MANUAL", clientRequestId: req.clientRequestId,
@@ -102,6 +103,8 @@ export async function logMeal(actor: Actor, request: LogMealRequest): Promise<Lo
           question: q.text, answer: q.options[req.choices[i]].label, kcalDelta: q.options[req.choices[i]].kcalDelta,
         })),
       } });
+      await enqueueMealUpsert(tx, actor.userId, meal);
+      return meal;
     });
   return { meal: toMeal(record), reward };
 }
@@ -113,15 +116,23 @@ export async function updateMeal(actor: Actor, id: string, request: UpdateMealRe
     throw invalid("A meal needs a title.");
   }
   const { db } = await import("@/lib/db");
-  const result = await db.meal.updateManyAndReturn({
-    where: { id, userId: actor.userId, deletedAt: null },
-    data: { ...req, ...(req.title !== undefined ? { title: req.title.trim() } : {}),
-      ...(req.kcal !== undefined ? { source: "MANUAL" as const } : {}) },
+  const result = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${actor.userId} FOR UPDATE`;
+    const rows = await tx.meal.updateManyAndReturn({
+      where: { id, userId: actor.userId, deletedAt: null },
+      data: { ...req, ...(req.title !== undefined ? { title: req.title.trim() } : {}),
+        ...(req.kcal !== undefined ? { source: "MANUAL" as const } : {}) },
+    });
+    if (!rows[0]) {
+      return null;
+    }
+    await enqueueMealUpsert(tx, actor.userId, rows[0]);
+    return rows[0];
   });
-  if (!result[0]) {
+  if (!result) {
     throw notFound("Meal");
   }
-  return toMeal(result[0]);
+  return toMeal(result);
 }
 
 export async function deleteMeal(actor: Actor, id: string): Promise<{ ok: true }>
@@ -130,7 +141,11 @@ export async function deleteMeal(actor: Actor, id: string): Promise<{ ok: true }
   const result = await db.$transaction(async (tx) => {
     // Deletion changes derived XP too, so it must use the logging lock.
     await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${actor.userId} FOR UPDATE`;
-    return tx.meal.updateMany({ where: { id, userId: actor.userId, deletedAt: null }, data: { deletedAt: new Date() } });
+    const deleted = await tx.meal.updateMany({ where: { id, userId: actor.userId, deletedAt: null }, data: { deletedAt: new Date() } });
+    if (deleted.count) {
+      await enqueueMealDelete(tx, actor.userId, id);
+    }
+    return deleted;
   });
   if (!result.count) {
     throw notFound("Meal");

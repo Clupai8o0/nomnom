@@ -5,11 +5,11 @@
 
 import { router, useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Card, Chip, IconButton, PressScale, T } from "@/components/ui";
-import { ApiFailure, api, type Profile, type ProfileView, type Sex } from "@/lib/api";
+import { ApiFailure, api, type GlowupStatus, type Profile, type ProfileView, type Sex } from "@/lib/api";
 import { authClient, forgetSession } from "@/lib/auth";
 import { refreshToday, signedOut, useAppState } from "@/lib/store";
 import { font, radius, setThemeChoice, space, type ThemeChoice, usePalette, useThemeChoice } from "@/lib/theme";
@@ -52,6 +52,17 @@ export default function Settings()
   /** The kcal is frozen when the question opens, so "Yes" confirms what was asked about. */
   const [floorPrompt, setFloorPrompt] = useState<{ floor: number; kcal: number; teen: boolean } | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [glowup, setGlowup] = useState<GlowupStatus | null>(null);
+  const [glowupCode, setGlowupCode] = useState("");
+  const [glowupBusy, setGlowupBusy] = useState(false);
+  const glowupStatusEpoch = useRef(0);
+  const glowupStatusRefresh = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (glowupStatusRefresh.current != null) {
+      clearTimeout(glowupStatusRefresh.current);
+      glowupStatusRefresh.current = null;
+    }
+  }, []);
   // Typed text survives a refresh landing underneath it.
   const dirty = useRef(false);
 
@@ -71,8 +82,21 @@ export default function Settings()
     setFloorPrompt(null);
     void refreshToday().catch(() => undefined);
     try {
-      setProfileView(await api.profile());
+      const view = await api.profile();
+      setProfileView(view);
       setProfileLoaded(true);
+      const epoch = glowupStatusEpoch.current;
+      try {
+        const status = await api.glowupStatus();
+        if (epoch === glowupStatusEpoch.current) {
+          setGlowup(status);
+        }
+      } catch (error) {
+        if (error instanceof ApiFailure && error.status === 401) {
+          router.replace("/sign-in");
+          return;
+        }
+      }
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
         router.replace("/sign-in");
@@ -225,6 +249,108 @@ export default function Settings()
   {
     // Always edit mode from here: no Skip, and finishing returns to Settings.
     router.push({ pathname: "/onboarding", params: { mode: "edit" } });
+  }
+
+  function bumpGlowupStatusEpoch(): void
+  {
+    glowupStatusEpoch.current += 1;
+    if (glowupStatusRefresh.current != null) {
+      clearTimeout(glowupStatusRefresh.current);
+      glowupStatusRefresh.current = null;
+    }
+  }
+
+  // Polls every 3 s while rows are still waiting, for up to ~30 s (a flush runs at most 20 s).
+  function scheduleGlowupStatusRefresh(polls = 10): void
+  {
+    if (glowupStatusRefresh.current != null) {
+      clearTimeout(glowupStatusRefresh.current);
+    }
+    glowupStatusRefresh.current = setTimeout(() => {
+      glowupStatusRefresh.current = null;
+      const epoch = glowupStatusEpoch.current;
+      void api.glowupStatus().then(
+        (status) => {
+          if (epoch === glowupStatusEpoch.current) {
+            setGlowup(status);
+            if (status.connected && status.pendingCount > 0 && polls > 1) {
+              scheduleGlowupStatusRefresh(polls - 1);
+            }
+          }
+        },
+        (error) => {
+          if (error instanceof ApiFailure && error.status === 401) {
+            router.replace("/sign-in");
+          }
+        },
+      );
+    }, 3000);
+  }
+
+  async function connectGlowup(): Promise<void>
+  {
+    const code = glowupCode.trim();
+    if (code.length < 8) {
+      setMessage("Enter the Glow Up link code.");
+      return;
+    }
+    bumpGlowupStatusEpoch();
+    setGlowupBusy(true);
+    setMessage(null);
+    try {
+      setGlowup(await api.connectGlowup({ code }));
+      setGlowupCode("");
+      setMessage("Connected to Glow Up.", false);
+      scheduleGlowupStatusRefresh();
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) {
+        router.replace("/sign-in");
+        return;
+      }
+      setMessage(error instanceof Error ? error.message : "Couldn't connect to Glow Up.");
+    } finally {
+      setGlowupBusy(false);
+    }
+  }
+
+  async function syncGlowupNow(): Promise<void>
+  {
+    bumpGlowupStatusEpoch();
+    setGlowupBusy(true);
+    setMessage(null);
+    try {
+      setGlowup(await api.syncGlowup());
+      setMessage("Sending to Glow Up. The waiting count updates shortly.", false);
+      scheduleGlowupStatusRefresh();
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) {
+        router.replace("/sign-in");
+        return;
+      }
+      setMessage(error instanceof Error ? error.message : "Couldn't sync with Glow Up.");
+    } finally {
+      setGlowupBusy(false);
+    }
+  }
+
+  async function disconnectGlowup(): Promise<void>
+  {
+    bumpGlowupStatusEpoch();
+    setGlowupBusy(true);
+    setMessage(null);
+    try {
+      await api.disconnectGlowup();
+      setGlowup({ connected: false, broken: false, memberLabel: null, pendingCount: 0 });
+      setMessage("Disconnected from Glow Up.", false);
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) {
+        router.replace("/sign-in");
+        return;
+      }
+      setMessage(error instanceof Error ? error.message : "Couldn't disconnect from Glow Up.");
+    } finally {
+      setGlowupBusy(false);
+    }
   }
 
   return (
@@ -389,6 +515,95 @@ export default function Settings()
         </View>
       </View>
 
+      <Card>
+        <T variant="label">Glow Up</T>
+        <T variant="small" muted style={{ marginTop: space(1) }}>
+          Send meals and weigh-ins to your Glow Up account.
+        </T>
+        {glowup?.connected ? (
+          <View style={{ marginTop: space(4), gap: space(3) }}>
+            <T variant="body">
+              {`Connected as ${glowup.memberLabel ?? "your account"}`}
+            </T>
+            <T variant="small" muted>
+              {glowup.pendingCount > 0
+                ? `${glowup.pendingCount.toLocaleString()} waiting to send`
+                : "Everything is up to date"}
+            </T>
+            <Button
+              label="Sync now"
+              kind="soft"
+              onPress={() => void syncGlowupNow()}
+              loading={glowupBusy}
+              testID="glowup-sync"
+            />
+            <Button
+              label="Disconnect"
+              kind="ghost"
+              onPress={() => void disconnectGlowup()}
+              loading={glowupBusy}
+              testID="glowup-disconnect"
+            />
+          </View>
+        ) : glowup?.broken ? (
+          <View style={{ marginTop: space(4), gap: space(3) }}>
+            <T variant="body">Reconnect with a new Glow Up link code.</T>
+            <View style={styles.targetRow}>
+              <TextInput
+                value={glowupCode}
+                onChangeText={setGlowupCode}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder="ABCD-EFGH"
+                placeholderTextColor={p.inkMuted}
+                style={[styles.glowupInput, { backgroundColor: p.sunk, color: p.ink }]}
+                testID="glowup-code"
+                accessibilityLabel="Glow Up link code"
+              />
+            </View>
+            <Button
+              label="Reconnect"
+              kind="soft"
+              onPress={() => void connectGlowup()}
+              loading={glowupBusy}
+              disabled={glowupCode.trim().length < 8}
+              testID="glowup-connect"
+            />
+            <Button
+              label="Disconnect"
+              kind="ghost"
+              onPress={() => void disconnectGlowup()}
+              loading={glowupBusy}
+              testID="glowup-disconnect"
+            />
+          </View>
+        ) : (
+          <View style={{ marginTop: space(4), gap: space(3) }}>
+            <View style={styles.targetRow}>
+              <TextInput
+                value={glowupCode}
+                onChangeText={setGlowupCode}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder="ABCD-EFGH"
+                placeholderTextColor={p.inkMuted}
+                style={[styles.glowupInput, { backgroundColor: p.sunk, color: p.ink }]}
+                testID="glowup-code"
+                accessibilityLabel="Glow Up link code"
+              />
+            </View>
+            <Button
+              label="Connect"
+              kind="soft"
+              onPress={() => void connectGlowup()}
+              loading={glowupBusy}
+              disabled={glowupCode.trim().length < 8}
+              testID="glowup-connect"
+            />
+          </View>
+        )}
+      </Card>
+
       <View style={{ paddingHorizontal: space(1) }}>
         <T variant="label">How the game works</T>
         <T variant="small" muted style={{ marginTop: space(2) }}>
@@ -426,6 +641,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: space(4),
     fontFamily: font.display,
     fontSize: 26,
+  },
+  glowupInput: {
+    flex: 1,
+    minHeight: 56,
+    borderRadius: radius.row,
+    paddingHorizontal: space(4),
+    fontFamily: font.display,
+    fontSize: 22,
+    letterSpacing: 1,
   },
   floorRow: { flexDirection: "row", gap: space(3) },
   floorButton: { flex: 1, minHeight: 48 },

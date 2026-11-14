@@ -24,8 +24,37 @@ model User {
   profile         Profile?
   sessions        Session[]   @relation("Session_user")
   accounts        Account[]   @relation("Account_user")
+  glowupLink      GlowupLink?
+  glowupOutbox    GlowupOutbox[]
 
   @@map("user")
+}
+
+model GlowupLink {
+  userId          String    @id
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenCiphertext String
+  connectedAt     DateTime  @default(now())
+  brokenAt        DateTime?
+  memberLabel     String?
+  generation      Int       @default(1)
+
+  @@map("glowup_link")
+}
+
+model GlowupOutbox {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event      Json
+  generation Int
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  sentAt     DateTime? @db.Timestamptz(3)
+  attempts   Int       @default(0)
+  lastError  String?
+
+  @@index([userId, sentAt])
+  @@map("glowup_outbox")
 }
 
 model Meal {

@@ -22,6 +22,8 @@ import type {
   TodayView,
   UpdateMealRequest,
   WeightReading,
+  ConnectGlowupRequest,
+  GlowupStatus,
 } from "../../../lib/contract";
 import { authClient } from "./auth";
 import { apiBase } from "./config";
@@ -29,7 +31,7 @@ import { apiBase } from "./config";
 export type {
   AboutYou, AnalyzeMealRequest, Goal, LogMealResponse, LogWeightResponse, Meal, MealDraft, MealQuestion, Pace,
   Profile, ProfileView, Progress, Reward, SaveProfileRequest, Sex, TargetOption, TargetOptions,
-  TodayView, WeighIn, WeightReading,
+  TodayView, WeighIn, WeightReading, GlowupStatus,
 } from "../../../lib/contract";
 
 export class ApiFailure extends Error {
@@ -117,6 +119,10 @@ export const api = {
   profile: () => call<ProfileView>("GET", "/profile"),
   saveProfile: (req: SaveProfileRequest) => call<ProfileView>("PUT", "/profile", req),
   suggest: (about: AboutYou) => call<TargetOptions>("POST", "/profile/suggest", about),
+  glowupStatus: () => call<GlowupStatus>("GET", "/glowup"),
+  connectGlowup: (req: ConnectGlowupRequest) => call<GlowupStatus>("POST", "/glowup", req),
+  disconnectGlowup: () => call<{ ok: true }>("DELETE", "/glowup"),
+  syncGlowup: () => call<GlowupStatus>("POST", "/glowup/sync"),
 };
 
 /** Unique enough to make a retried tap log once. */
