@@ -73,8 +73,14 @@ Nothing committed. Files are `git add -N`. Read `ios/README.md`.
   queue phone:owner-android). On iOS sim and the Android phone, tapping Google
   shows "Google sign-in isn't switched on yet." (prod has no Google yet).
   The Android phone opened on the sign-in screen after the reinstall.
-- The in-app logo (`Mark`, orange bite) still differs from the new green Snap
-  icon; not changed.
+- Logo and colours now match the Snap icon (owner, 18 Nov): `Mark` is the
+  one-colour viewfinder + lemon, `AppTile` the full icon on sign-in; accent is
+  leaf green #3B7529 (dark #86C26B), gold is lemon #F2C63D. Contrast checked
+  (5.2-8.8:1). Pushed to main; both phones reinstalled. Onboarding images and
+  videos were made for the orange theme and were not redone.
+- Picking an existing photo already works in both apps (photos button on the
+  snap screen). Sharing a photo into nomnom from the Photos/Camera app is not
+  built (needs a share extension; free Apple team can't do App Groups).
 - Prod needs the server change deployed (commit + push) before the button works.
 - The phone is shared: installs queue on `iphone:sam` (guardrail g148). The free
   team allows 3 apps and the phone is full: reinstall com.clupai.nomnom only.

@@ -126,7 +126,7 @@ export function Tour({ onDone }: { onDone: () => void })
   const [pour, setPour] = useState(0);
   const oilKcal = useCount(OIL[oil].kcal);
 
-  // The blob behind the print: soft gold or soft tangerine, slowly turning.
+  // The blob behind the print: soft gold or soft green, slowly turning.
   const tone = useSharedValue(0);
   const turn = useSharedValue(0);
   const corners = useSharedValue(BLOBS[0]);

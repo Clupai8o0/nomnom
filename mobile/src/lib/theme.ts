@@ -1,6 +1,6 @@
 /**
- * Warm and plain. A warm paper ground, near-black ink, one tangerine accent
- * for the thing you tap, and soft gold for the game. Food photos bring their
+ * Warm and plain. A warm paper ground, near-black ink, one leaf-green accent
+ * for the thing you tap, and lemon gold for the game (the app icon's colours). Food photos bring their
  * own colour, so the app stays quiet around them.
  *
  * Shape language matters more than hue: soft, rounded, sans-only, no
@@ -36,13 +36,13 @@ const light: Palette = {
   sunk: "#F0EBE4",
   ink: "#1F1B17",
   inkMuted: "#6F675F",
-  accent: "#C43C15",
-  accentSoft: "#FCE8DF",
+  accent: "#3B7529",
+  accentSoft: "#E4EEDA",
   onAccent: "#FFFFFF",
   danger: "#C7313A",
-  gold: "#F4B740",
+  gold: "#F2C63D",
   goldSoft: "#FBF1DC",
-  shadow: "#6B3B22",
+  shadow: "#3D3A1F",
   scrim: "rgba(31, 27, 23, 0.45)",
 };
 
@@ -52,12 +52,12 @@ const dark: Palette = {
   sunk: "#0E0C0A",
   ink: "#F6F1EB",
   inkMuted: "#9B928A",
-  accent: "#FF7A4F",
+  accent: "#86C26B",
   // Dark soft tones are plain raised greys, never a faded tint: a see-through
   // yellow or orange on near-black reads as mud (owner, 14 Nov 2026). Colour
   // in dark mode comes only from solid accent and gold marks.
   accentSoft: "#38312C",
-  onAccent: "#1C0E08",
+  onAccent: "#0E1A09",
   danger: "#FF8C86",
   gold: "#F6C766",
   goldSoft: "#332D28",

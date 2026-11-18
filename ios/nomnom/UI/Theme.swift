@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Warm and plain. A warm paper ground, near-black ink, one tangerine accent
+// Warm and plain. A warm paper ground, near-black ink, one leaf-green accent
 // for the thing you tap, and soft gold for the game. Food photos bring their
 // own colour, so the app stays quiet around them.
 //
@@ -45,13 +45,13 @@ struct Palette
         sunk: Color(hex: 0xF0EBE4),
         ink: Color(hex: 0x1F1B17),
         inkMuted: Color(hex: 0x6F675F),
-        accent: Color(hex: 0xC43C15),
-        accentSoft: Color(hex: 0xFCE8DF),
+        accent: Color(hex: 0x3B7529),
+        accentSoft: Color(hex: 0xE4EEDA),
         onAccent: Color(hex: 0xFFFFFF),
         danger: Color(hex: 0xC7313A),
-        gold: Color(hex: 0xF4B740),
+        gold: Color(hex: 0xF2C63D),
         goldSoft: Color(hex: 0xFBF1DC),
-        shadow: Color(hex: 0x6B3B22),
+        shadow: Color(hex: 0x3D3A1F),
         scrim: Color(hex: 0x1F1B17, alpha: 0.45)
     )
 
@@ -63,9 +63,9 @@ struct Palette
         sunk: Color(hex: 0x0E0C0A),
         ink: Color(hex: 0xF6F1EB),
         inkMuted: Color(hex: 0x9B928A),
-        accent: Color(hex: 0xFF7A4F),
+        accent: Color(hex: 0x86C26B),
         accentSoft: Color(hex: 0x38312C),
-        onAccent: Color(hex: 0x1C0E08),
+        onAccent: Color(hex: 0x0E1A09),
         danger: Color(hex: 0xFF8C86),
         gold: Color(hex: 0xF6C766),
         goldSoft: Color(hex: 0x332D28),
