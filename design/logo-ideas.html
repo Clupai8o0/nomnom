@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nomnom — logo ideas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600&display=block" rel="stylesheet">
+<style>
+  :root {
+    --pith: #FAFBF3; --surface: #FFFFFF; --ink: #22271C; --ink-2: #4A5240;
+    --leaf: #3B7529; --leaf-soft: #E2F0D8; --lemon-soft: #FBF1D2;
+    --n-pith: #171A11; --n-surface: #212516; --n-ink: #F2F5E9;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--pith); color: var(--ink); font: 15px/1.5 'Nunito Sans', system-ui, sans-serif; padding: 48px; }
+  h1 { font: 600 34px/1.1 'Fredoka', sans-serif; }
+  .lede { color: var(--ink-2); margin: 8px 0 40px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 28px; }
+  .card { background: var(--surface); border-radius: 28px; padding: 28px; box-shadow: 0 2px 4px rgb(34 39 28 / .04), 0 12px 28px -10px rgb(34 39 28 / .10); }
+  .head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .tag { font: 600 13px 'Fredoka', sans-serif; background: var(--leaf-soft); color: var(--leaf); border-radius: 999px; padding: 2px 10px; }
+  .tag.now { background: var(--lemon-soft); color: #6B5410; }
+  h2 { font: 600 22px 'Fredoka', sans-serif; }
+  .idea { color: var(--ink-2); margin-bottom: 22px; }
+  .row { display: flex; gap: 18px; align-items: center; }
+  .icon { border-radius: 22.5%; overflow: hidden; flex: none; box-shadow: 0 6px 16px -8px rgb(34 39 28 / .25); }
+  .icon svg { display: block; width: 100%; height: 100%; }
+  .dark-ground { background: var(--n-pith); border-radius: 20px; padding: 14px; }
+  .home { background: linear-gradient(160deg, #F6D7A7, #9FC6C9 55%, #5E7FA8); border-radius: 20px; padding: 16px 18px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .home span { font: 600 11px system-ui; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+  .small { display: flex; flex-direction: column; gap: 12px; }
+  .tab { display: flex; align-items: center; gap: 8px; background: #EEF0E6; border-radius: 10px 10px 4px 4px; padding: 7px 12px; font: 12px system-ui; color: #333; width: 150px; }
+  .tab.n { background: #2B2F24; color: #ddd; }
+  .tab svg { width: 16px; height: 16px; display: block; border-radius: 3px; }
+  .lockups { display: flex; gap: 14px; margin-top: 18px; }
+  .lock { flex: 1; display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-radius: 20px; background: var(--pith); }
+  .lock.n { background: var(--n-pith); color: var(--n-ink); }
+  .lock .m { width: 40px; height: 40px; flex: none; }
+  .lock .m.tile { border-radius: 22.5%; overflow: hidden; }
+  .lock .m svg { width: 100%; height: 100%; display: block; }
+  .lock b { font: 600 30px/1 'Fredoka', sans-serif; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+<h1>nomnom — logo ideas</h1>
+<p class="lede">Six new marks next to the current one. Each shown as the home-screen icon (light, dark), at favicon size, and beside the name.</p>
+<div class="grid" id="grid"></div>
+
+<script>
+const LIGHT = { bg: '#FAFBF3', fg: '#3B7529', soft: '#E2F0D8', lemon: '#F2C63D', tile: '#3B7529', onTile: '#FAFBF3' };
+const DARK  = { bg: '#171A11', fg: '#9FD186', soft: '#3B4A2C', lemon: '#F5D468', tile: '#22301A', onTile: '#9FD186' };
+let uid = 0;
+
+// A disc-shaped thing with bites cut out, as a mask so the cut shows the real ground.
+function bitten(id, shapes, bites)
+{
+  return `<mask id="${id}"><rect width="512" height="512" fill="#fff"/>${bites.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#000"/>`).join('')}</mask>
+          <g mask="url(#${id})">${shapes}</g>`;
+}
+
+const CONCEPTS = [
+  {
+    name: 'Bite', tag: 'now', tile: false,
+    idea: 'The current mark: one disc, one bite.',
+    draw: (p, id) => `<rect width="512" height="512" fill="${p.bg}"/>` +
+      bitten(id, `<circle cx="256" cy="256" r="192" fill="${p.fg}"/>`, [[424, 112, 88]]),
+  },
+  {
+    name: 'Nom nom', tag: 'A', tile: false,
+    idea: 'Two bites, one per syllable. The closest step from the current mark.',
+    draw: (p, id) => `<rect width="512" height="512" fill="${p.bg}"/>` +
+      bitten(id, `<circle cx="256" cy="266" r="196" fill="${p.fg}"/>`, [[379, 91, 62], [463, 211, 62]]),
+  },
+  {
+    name: 'nn', tag: 'B', tile: true,
+    idea: 'The two n’s as soft arches, with a bite out of the second one.',
+    draw: (p, id) => `<rect width="512" height="512" fill="${p.tile}"/>` +
+      bitten(id, `<path d="M116 346 V216 A50 50 0 0 1 216 216 V346 M296 346 V216 A50 50 0 0 1 396 216 V346"
+                    fill="none" stroke="${p.onTile}" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>`,
+             [[412, 168, 44]]),
+  },
+  {
+    name: 'Pea pod', tag: 'C', tile: false,
+    idea: 'An open pod with two peas: nom, nom. Produce, like the rest of Zest.',
+    draw: (p, id) => `<rect width="512" height="512" fill="${p.bg}"/>
+      <g transform="rotate(-32 256 256)">
+        <path d="M60 256 Q256 64 452 256 Q256 448 60 256 Z" fill="${p.fg}"/>
+        <path d="M112 256 Q256 128 400 256 Q256 384 112 256 Z" fill="${p.soft}"/>
+        <circle cx="206" cy="256" r="50" fill="${p.fg}"/>
+        <circle cx="312" cy="256" r="50" fill="${p.fg}"/>
+        <path d="M60 256 Q30 250 22 218" fill="none" stroke="${p.fg}" stroke-width="22" stroke-linecap="round"/>
+      </g>`,
+  },
+  {
+    name: 'Snap', tag: 'D', tile: true,
+    idea: 'A camera frame around a bitten lemon. Says how you log: take a photo.',
+    draw: (p, id) => `<rect width="512" height="512" fill="${p.tile}"/>
+      <g fill="none" stroke="${p.onTile}" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M100 184 V144 Q100 100 144 100 H184"/>
+        <path d="M328 100 H368 Q412 100 412 144 V184"/>
+        <path d="M412 328 V368 Q412 412 368 412 H328"/>
+        <path d="M184 412 H144 Q100 412 100 368 V328"/>
+      </g>` +
+      bitten(id, `<circle cx="256" cy="256" r="104" fill="${p.lemon}"/>`, [[338, 172, 46]]),
+  },
+  {
+    name: 'Chat bite', tag: 'E', tile: false,
+    idea: 'A speech bubble with a bite out of it. You log by messaging Claude.',
+    draw: (p, id) => `<rect width="512" height="512" fill="${p.bg}"/>` +
+      bitten(id, `<circle cx="266" cy="236" r="176" fill="${p.fg}"/>
+                  <path d="M150 360 Q140 420 92 450 Q186 452 246 400 Z" fill="${p.fg}" stroke="${p.fg}" stroke-width="16" stroke-linejoin="round"/>`,
+             [[428, 92, 78]]),
+  },
+  {
+    name: 'Lemon wheel', tag: 'F', tile: true,
+    idea: 'A lemon slice with a bite. Brightest on a home screen; most “food”.',
+    draw: (p, id) => {
+      const spokes = Array.from({ length: 8 }, (_, i) => {
+        const a = (i * Math.PI) / 4 + Math.PI / 8;
+        return `<line x1="256" y1="256" x2="${256 + 150 * Math.cos(a)}" y2="${256 + 150 * Math.sin(a)}"/>`;
+      }).join('');
+      return `<rect width="512" height="512" fill="${p.tile}"/>` +
+        bitten(id, `<circle cx="256" cy="256" r="190" fill="${p.lemon}"/>
+                    <circle cx="256" cy="256" r="164" fill="#FBF1D2"/>
+                    <circle cx="256" cy="256" r="146" fill="${p.lemon}"/>
+                    <g stroke="#FBF1D2" stroke-width="14" stroke-linecap="round">${spokes}</g>
+                    <circle cx="256" cy="256" r="16" fill="#FBF1D2"/>`,
+               [[424, 108, 84]]);
+    },
+  },
+];
+
+function svg(c, p)
+{
+  return `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">${c.draw(p, 'm' + uid++)}</svg>`;
+}
+
+// For the lockup a ground-coloured mark sits on the page with no tile.
+function mark(c, p)
+{
+  return `<div class="m ${c.tile ? 'tile' : ''}">${svg(c, p)}</div>`;
+}
+
+document.getElementById('grid').innerHTML = CONCEPTS.map((c) => `
+  <section class="card">
+    <div class="head"><span class="tag ${c.tag === 'now' ? 'now' : ''}">${c.tag === 'now' ? 'current' : c.tag}</span><h2>${c.name}</h2></div>
+    <p class="idea">${c.idea}</p>
+    <div class="row">
+      <div class="icon" style="width:112px;height:112px">${svg(c, LIGHT)}</div>
+      <div class="dark-ground"><div class="icon" style="width:84px;height:84px">${svg(c, DARK)}</div></div>
+      <div class="home"><div class="icon" style="width:60px;height:60px">${svg(c, LIGHT)}</div><span>nomnom</span></div>
+      <div class="small">
+        <div class="tab">${svg(c, LIGHT)} nomnom · today</div>
+        <div class="tab n">${svg(c, DARK)} nomnom · today</div>
+      </div>
+    </div>
+    <div class="lockups">
+      <div class="lock">${mark(c, LIGHT)}<b style="color:#22271C">nomnom</b></div>
+      <div class="lock n">${mark(c, DARK)}<b>nomnom</b></div>
+    </div>
+  </section>`).join('');
+</script>
+</body>
+</html>
