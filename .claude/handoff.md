@@ -1,3 +1,104 @@
+# iOS (SwiftUI) handoff (18 Nov 2026)
+
+Branch `ios-swift` (off 07bf0084), worktree
+`~/Documents/projects/nomnom-worktrees/mc-can-you-prepare-the-app-for-ios-version-be33f9`.
+Nothing committed. Files are `git add -N`. Read `ios/README.md`.
+
+## Done
+- Native SwiftUI app in `ios/` (iOS 17+, no packages). Opus wrote Core, UI kit,
+  Home, Sign-in and glue; Cursor (composer-2.5) wrote Snap, Meal, Weigh, Edit,
+  Settings, Onboarding.
+- Codex reviewed (high): 7 findings, all fixed; Codex re-checked the fixes.
+- Grok reviewed: 5 more (late resend into another account, stale 401s, refresh
+  overwriting a log, Settings dirty flag, focus coordinates), all fixed; Codex
+  confirmed the fixes.
+- Simulator walk passes (Maestro, local server, dev actor): describe meal ->
+  log -> level-up -> weigh -> settings -> dark theme -> onboarding edit ->
+  edit kcal -> delete. Flows in `/tmp/nomnom-ios-flow/` (not kept).
+- `ios/run-on-iphone.sh [local|URL]` builds, installs and opens on a plugged-in phone.
+
+## Full-parity pass (18 Nov, afternoon)
+- Codex audited the gaps against `mobile/`; the result is the "How it matches the
+  Expo app" table in `ios/README.md`.
+- Opus added a launch screen, `nomnom://` deep links (settings, snap?mode=scale,
+  onboarding?mode=edit, edit/<id>, path form) and rewrote the reward moment
+  (toast + level-up card on SwiftUI transitions).
+- Cursor composer-2.5 built three pieces in worktrees: A onboarding motion and
+  layout, B capture (original photo kept, 768 px upload copy made by ImageIO in
+  meal/weigh, pinch zoom, async thumbnails), C settings, sign-in, reward timer,
+  a wall-clock API deadline. Antigravity failed on B (sandbox error).
+- Springs use mass 4: Reanimated 4's `withSpring` fills missing fields from its
+  default (mass 4, stiffness 900, damping 120). The toast is the one calmer spring.
+- Sim walk (Maestro, local server, dev actor): describe -> log -> toast -> weigh
+  -> settings -> dark -> onboarding -> edit -> delete all pass. One flow fails
+  only because Maestro's `back` does nothing on iOS; tap `settings-back` instead.
+- Reviews: Codex 1 low finding (focus ring doesn't restart on a second tap);
+  Expo behaves the same, so no change. Gemini (agy carbon-high, 2nd try) found
+  5; fixed: camera capture crash with no live connection, camera state off the
+  camera queue, interruptions now disable the shutter, tour blob centre and
+  remount, level-up card closes instantly, permission/library-pick guards.
+  Not changed: a 2nd toast updates in place (Expo does the same). Codex
+  re-checked the fixes: 1 more (late callback could fail a retry; captures are
+  now keyed by uniqueID), then "No defects found".
+- Grok hung 60+ min with no output (killed; guardrail g147). DeepSeek is out of
+  credit and Muse access is gone; the owner chose not to top up (18 Nov).
+- Sim check after the fixes: onboarding dots centred; tour blob centred on all
+  slides; the "A tap, not a form" chips were clipped by the footer (the card
+  held the stage open), fixed by putting the card in an overlay. Codex: clean.
+- Camera code is untested on hardware: the simulator has no camera.
+- Not ported: Glow Up linking (only on branch `mc/glowup-link`, not in main).
+- To test locally, build with `NOMNOM_API_URL=http://127.0.0.1:3000` and set
+  `defaults write com.clupai.nomnom nomnomDevSignedIn -bool YES` in the sim.
+  A plain build talks to prod and signs the dev actor out.
+
+## Google sign-in (18 Nov, evening)
+- Server `lib/auth.ts`: Google provider (on only when GOOGLE_CLIENT_ID/SECRET
+  are set), `disableSignUp`, and a user-create guard. Links to the seeded user
+  by email; never makes an account.
+- iOS: `Session.googleStartURL` / `finishGoogle` copy Better Auth's Expo
+  client flow (sign-in/social, then expo-authorization-proxy in
+  ASWebAuthenticationSession, then `nomnom://?cookie=`). Button on SignInView.
+- Expo: `authClient.signIn.social` button on `sign-in.tsx`.
+- Checks: iOS build, mobile tsc + eslint, root tsc + eslint all pass.
+- Codex (high): 1 bug, a `+` in the returned cookie; fixed and tested with a
+  Swift script. A narrow Codex re-check of the fix: no findings. Gemini and
+  two full-size Codex re-checks hung with no output (killed).
+- Not tested end to end: there is no Google client yet. Owner steps are on the
+  checklist (Cloud project, consent screen in production, Web client with
+  redirect `https://nomnom.clupai.com/api/auth/callback/google`, Vercel env).
+- Device builds (18 Nov, 20:50-20:57), both against prod, both with the Snap
+  icon and the Google button: iPhone via `ios/run-on-iphone.sh` (queue
+  iphone:sam); Android release APK (fresh `expo prebuild`, gradle wrapper
+  pointed at the local 9.4.1 zip, arm64, `/tmp/nomnom-apk/nomnom-prod.apk`,
+  queue phone:owner-android). On iOS sim and the Android phone, tapping Google
+  shows "Google sign-in isn't switched on yet." (prod has no Google yet).
+  The Android phone opened on the sign-in screen after the reinstall.
+- The in-app logo (`Mark`, orange bite) still differs from the new green Snap
+  icon; not changed.
+- Prod needs the server change deployed (commit + push) before the button works.
+- The phone is shared: installs queue on `iphone:sam` (guardrail g148). The free
+  team allows 3 apps and the phone is full: reinstall com.clupai.nomnom only.
+- New "Snap" app icon is in, uncommitted (logo session, Codex clean): AppIcon,
+  LaunchIcon, mobile/assets/*.png, app.json adaptiveIcon #3B7529. Include it in
+  the commit.
+
+## Left, in order
+1. Done: Xcode signed in. Signing now waits only on a connected phone.
+2. Done: installed on Samridh's iPhone (18 Nov). Owner still has to trust the
+   developer (Settings > General > VPN & Device Management) before it opens.
+3. On the phone: camera, tap-to-focus, pinch, photo library, real sign-in.
+   Prod now runs 09a3cf8 (describe + build fix, deployed 18 Nov), so describe works there.
+4. Reinstall the parity build on the phone with `ios/run-on-iphone.sh` once the
+   developer is trusted.
+5. Shared iOS sim: take turns with `queues.py join sim:ios` before Maestro.
+6. Commit when the owner asks.
+
+## Risks
+- `Contract.swift` and `XP.swift` are hand copies of `lib/contract.ts` and the
+  XP rule: a contract change must land in both apps (noted in AGENTS.md).
+
+---
+
 # nomnom v2 handoff (12 Nov 2026)
 
 Branch `mc/revamp-mobile-photo-tracker-7f421d`, worktree

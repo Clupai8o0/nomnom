@@ -14,7 +14,7 @@
     "android": {
       "package": "com.clupai.nomnom",
       "adaptiveIcon": {
-        "backgroundColor": "#FAF7F3",
+        "backgroundColor": "#3B7529",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

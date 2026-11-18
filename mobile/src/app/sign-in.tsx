@@ -8,7 +8,7 @@ import * as SecureStore from "expo-secure-store";
 import { useRef, useState, type ComponentRef } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Mark } from "@/components/Icon";
+import { AppTile } from "@/components/Icon";
 import { Button, T } from "@/components/ui";
 import { authClient } from "@/lib/auth";
 import { signedOut } from "@/lib/store";
@@ -21,11 +21,52 @@ export default function SignIn()
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
+  async function signedIn(): Promise<void>
+  {
+    // A new sign-in is a new session, however the last one ended (a 401
+    // never ran sign-out): reset the first-run check and the skip choice.
+    await SecureStore.deleteItemAsync("nomnom_onboarding_skipped").catch(() => undefined);
+    signedOut();
+    router.replace("/");
+  }
+
+  async function google(): Promise<void>
+  {
+    if (busy || googleBusy) {
+      return;
+    }
+    setGoogleBusy(true);
+    setProblem(null);
+    try {
+      // The Expo plugin opens the browser and keeps the cookie it brings back.
+      // It returns nothing about how the browser ended, so ask for the session.
+      const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/", errorCallbackURL: "/" });
+      if (error) {
+        setProblem(error.status === 404 ? "Google sign-in isn't switched on yet." : (error.message ?? "Couldn't start Google sign-in."));
+        return;
+      }
+      const { data } = await authClient.getSession();
+      if (!data) {
+        setProblem("Google sign-in didn't finish. Use the Google account nomnom knows.");
+        return;
+      }
+      await signedIn();
+    } catch {
+      setProblem("Can't reach nomnom. Check your connection.");
+    } finally {
+      setGoogleBusy(false);
+    }
+  }
+
   async function submit(): Promise<void>
   {
+    if (busy || googleBusy) {
+      return;
+    }
     if (!email.trim() || !password) {
       setProblem("Enter your email and password.");
       return;
@@ -38,11 +79,7 @@ export default function SignIn()
         setProblem(error.status === 401 ? "That email and password don't match." : (error.message ?? "Couldn't sign in."));
         return;
       }
-      // A new sign-in is a new session, however the last one ended (a 401
-      // never ran sign-out): reset the first-run check and the skip choice.
-      await SecureStore.deleteItemAsync("nomnom_onboarding_skipped").catch(() => undefined);
-      signedOut();
-      router.replace("/");
+      await signedIn();
     } catch {
       setProblem("Can't reach nomnom. Check your connection.");
     } finally {
@@ -61,7 +98,7 @@ export default function SignIn()
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.body, { paddingTop: insets.top + space(16), paddingBottom: insets.bottom + space(6) }]}
       >
-        <Mark size={64} color={p.accent} />
+        <AppTile size={64} />
         <T variant="display" style={{ marginTop: space(6) }}>nomnom</T>
         <T variant="body" muted style={{ marginTop: space(1) }}>Snap it. Log it. Keep the streak.</T>
 
@@ -103,6 +140,7 @@ export default function SignIn()
 
         <View style={{ flex: 1 }} />
         <Button label="Sign in" onPress={() => void submit()} loading={busy} testID="sign-in" style={{ marginTop: space(8) }} />
+        <Button label="Continue with Google" kind="soft" onPress={() => void google()} loading={googleBusy} testID="google" style={{ marginTop: space(3) }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

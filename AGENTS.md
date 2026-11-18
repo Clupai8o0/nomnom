@@ -30,6 +30,11 @@ call one service. `lib/contract.ts` is the fixed wire contract shared with
   Keep before/after progress and the write in that transaction.
 - Photos are never stored. Only `lib/services/ai.ts` calls Claude. Fake AI and
   the dev actor require `=1` and are ignored in production.
+- **Google sign-in never creates an account.** `disableSignUp` covers the
+  redirect flow; the `databaseHooks` user-create guard in `lib/auth.ts` covers
+  the ID-token path, which ignores that flag for Google. It links to the seeded
+  user by email, which works because the seed sets `emailVerified: true`.
+  Both apps use the redirect flow through `expo-authorization-proxy`.
 - Better Auth owns its core tables. After plugin changes, use `pnpm auth:schema`
   to regenerate their Prisma block. Expo needs no OAuth tables or list-field shim.
 - Prisma 7 URLs live in `prisma.config.ts` and `lib/db.ts`; the client generates
@@ -64,3 +69,7 @@ call one service. `lib/contract.ts` is the fixed wire contract shared with
   Android emulator. The dev actor skips sign-in; open `/sign-in` by deep link to
   see it. `mobile/.maestro/log-day.yaml` walks the whole loop.
 - Typecheck and lint the app separately: `cd mobile && npx tsc --noEmit && npx expo lint`.
+- **There are two phone apps.** `mobile/` (Expo, Android) and `ios/` (native
+  SwiftUI). `ios/nomnom/Core/Contract.swift` is a hand copy of `lib/contract.ts`
+  and `Core/XP.swift` of the XP rule: a contract change lands in both apps.
+  See `ios/README.md`.
