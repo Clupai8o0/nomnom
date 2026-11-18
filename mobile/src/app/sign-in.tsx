@@ -5,19 +5,20 @@
 
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { useRef, useState, type ComponentRef } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AppTile } from "@/components/Icon";
-import { Button, T } from "@/components/ui";
+import { AppTile, GoogleG } from "@/components/Icon";
+import { Button, PressScale, T } from "@/components/ui";
 import { authClient } from "@/lib/auth";
 import { signedOut } from "@/lib/store";
-import { font, radius, space, usePalette } from "@/lib/theme";
+import { font, radius, space, usePalette, useScheme } from "@/lib/theme";
 
 export default function SignIn()
 {
   const p = usePalette();
   const insets = useSafeAreaInsets();
+  const dark = useScheme() === "dark";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,7 +35,7 @@ export default function SignIn()
     router.replace("/");
   }
 
-  async function google(): Promise<void>
+    async function google(): Promise<void>
   {
     if (busy || googleBusy) {
       return;
@@ -140,13 +141,66 @@ export default function SignIn()
 
         <View style={{ flex: 1 }} />
         <Button label="Sign in" onPress={() => void submit()} loading={busy} testID="sign-in" style={{ marginTop: space(8) }} />
-        <Button label="Continue with Google" kind="soft" onPress={() => void google()} loading={googleBusy} testID="google" style={{ marginTop: space(3) }} />
+        {/* Google's own colours, per its button rules. Apple sign-in is
+            iPhone only (the SwiftUI app in ios/). */}
+        <BrandButton
+          label="Continue with Google"
+          fill={dark ? "#131314" : "#F2F2F2"}
+          ink={dark ? "#E3E3E3" : "#1F1F1F"}
+          stroke={dark ? "#8E918F" : undefined}
+          logo={<GoogleG />}
+          loading={googleBusy}
+          onPress={() => void google()}
+          testID="google"
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
+/** A sign-in button in another company's colours, shaped like ours. */
+function BrandButton({ label, fill, ink, stroke, logo, loading, onPress, testID }: {
+  label: string;
+  fill: string;
+  ink: string;
+  stroke?: string;
+  logo: ReactNode;
+  loading: boolean;
+  onPress: () => void;
+  testID: string;
+})
+{
+  return (
+    <PressScale
+      testID={testID}
+      accessibilityLabel={label}
+      onPress={onPress}
+      disabled={loading}
+      dim={false}
+      style={[styles.brand, { backgroundColor: fill }, stroke ? { borderWidth: 1, borderColor: stroke } : null]}
+    >
+      {loading ? (
+        <ActivityIndicator color={ink} />
+      ) : (
+        <View style={styles.brandInner}>
+          {logo}
+          <T variant="label" color={ink} style={{ fontSize: 17 }}>{label}</T>
+        </View>
+      )}
+    </PressScale>
+  );
+}
+
 const styles = StyleSheet.create({
+  brand: {
+    minHeight: 60,
+    marginTop: space(3),
+    borderRadius: radius.chip,
+    paddingHorizontal: space(6),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandInner: { flexDirection: "row", alignItems: "center", gap: space(3) },
   body: { flexGrow: 1, paddingHorizontal: space(6) },
   input: {
     minHeight: 56,

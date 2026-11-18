@@ -5,7 +5,7 @@
 #   ios/run-on-iphone.sh local      talks to this Mac's dev server (same Wi-Fi)
 #   ios/run-on-iphone.sh <url>      talks to any server
 #
-# Needs: Xcode signed in to the Apple ID of team QL7UNKBS7B (Settings > Accounts),
+# Needs: Xcode signed in to the Apple ID of the paid team QL7UNKBS7B (Settings > Accounts),
 # the phone unlocked and trusting this Mac, and Developer Mode on
 # (Settings > Privacy & Security > Developer Mode, then restart the phone).
 set -euo pipefail

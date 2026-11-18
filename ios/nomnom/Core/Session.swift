@@ -82,7 +82,15 @@ enum Session
         case googleOff
         /// Google signed in someone who isn't the one nomnom account.
         case wrongGoogle
-        /// The person backed out on Google's own screen.
+        /// The server has no Apple keys configured yet.
+        case appleOff
+        /// Apple signed in someone who isn't the one nomnom account (often
+        /// "Hide My Email", which gives nomnom a relay address it can't match).
+        case wrongApple
+        /// This build can't use Sign in with Apple: the free Apple team can't
+        /// carry the entitlement (ASAuthorizationError 1000).
+        case appleUnavailable
+        /// The person backed out on Google's or Apple's own screen.
         case cancelled
         case other(String)
     }
@@ -173,6 +181,56 @@ enum Session
         let cookies = HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": setCookie], for: Config.apiBase)
         forget()
         keep(cookies)
+        if !hasCookie {
+            throw .other("Signed in, but no session came back.")
+        }
+    }
+
+    /// Sign in with the ID token from Apple's own sheet. `nonce` is the raw
+    /// value; Apple saw its SHA-256, and the server checks either form.
+    static func signInWithApple(idToken: String, nonce: String) async throws(SignInError)
+    {
+        struct Body: Encodable
+        {
+            struct Token: Encodable
+            {
+                let token: String
+                let nonce: String
+            }
+
+            let provider = "apple"
+            let idToken: Token
+        }
+        var request = URLRequest(url: Config.apiBase.appending(path: "api/auth/sign-in/social"))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 15
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(Config.origin, forHTTPHeaderField: "Origin")
+        request.httpBody = try? JSONEncoder().encode(Body(idToken: .init(token: idToken, nonce: nonce)))
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await API.session.data(for: request)
+        } catch {
+            throw .offline
+        }
+        guard let http = response as? HTTPURLResponse else {
+            throw .offline
+        }
+        if http.statusCode == 404 {
+            throw .appleOff
+        }
+        // Better Auth answers 401 both for a token it can't verify and for an
+        // Apple ID it won't link or create.
+        if http.statusCode == 401 {
+            throw .wrongApple
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            let message = (try? JSONDecoder().decode([String: String].self, from: data))?["message"]
+            throw .other(message ?? "Couldn't sign in with Apple (\(http.statusCode)).")
+        }
+        forget()
+        absorb(http)
         if !hasCookie {
             throw .other("Signed in, but no session came back.")
         }

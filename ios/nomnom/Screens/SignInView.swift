@@ -9,11 +9,14 @@ struct SignInView: View
     @Environment(Router.self) private var router
     @Environment(AppStore.self) private var store
     @Environment(\.webAuthenticationSession) private var webAuth
+    @Environment(\.colorScheme) private var scheme
 
     @State private var email = ""
     @State private var password = ""
     @State private var busy = false
     @State private var googleBusy = false
+    @State private var appleBusy = false
+    @State private var apple = AppleSignIn()
     @State private var problem: String?
     @FocusState private var field: Field?
 
@@ -64,9 +67,26 @@ struct SignInView: View
                     NButton("Sign in", loading: busy) { submit() }
                         .padding(.top, space(8))
                         .accessibilityIdentifier("sign-in")
-                    NButton("Continue with Google", kind: .soft, loading: googleBusy) { google() }
-                        .padding(.top, space(3))
-                        .accessibilityIdentifier("google")
+                    // Each brand's own colours, per Apple's and Google's button rules.
+                    BrandButton("Continue with Apple", loading: appleBusy,
+                                fill: scheme == .dark ? .white : .black,
+                                ink: scheme == .dark ? .black : .white) {
+                        Image(systemName: "apple.logo").font(.system(size: 20, weight: .medium))
+                    } action: {
+                        signInWithApple()
+                    }
+                    .padding(.top, space(3))
+                    .accessibilityIdentifier("apple")
+                    BrandButton("Continue with Google", loading: googleBusy,
+                                fill: scheme == .dark ? Color(hex: 0x131314) : Color(hex: 0xF2F2F2),
+                                ink: scheme == .dark ? Color(hex: 0xE3E3E3) : Color(hex: 0x1F1F1F),
+                                stroke: scheme == .dark ? Color(hex: 0x8E918F) : nil) {
+                        Image("GoogleG").resizable().frame(width: 20, height: 20)
+                    } action: {
+                        google()
+                    }
+                    .padding(.top, space(3))
+                    .accessibilityIdentifier("google")
                 }
                 .padding(.horizontal, space(6))
                 .padding(.top, space(16))
@@ -85,7 +105,7 @@ struct SignInView: View
             problem = "Enter your email and password."
             return
         }
-        guard !busy, !googleBusy else {
+        guard !anyBusy else {
             return
         }
         busy = true
@@ -104,7 +124,7 @@ struct SignInView: View
 
     private func google()
     {
-        guard !busy, !googleBusy else {
+        guard !anyBusy else {
             return
         }
         googleBusy = true
@@ -133,6 +153,40 @@ struct SignInView: View
         }
     }
 
+    private var anyBusy: Bool {
+        busy || googleBusy || appleBusy
+    }
+
+    private func signInWithApple()
+    {
+        guard !anyBusy else {
+            return
+        }
+        appleBusy = true
+        problem = nil
+        Task {
+            defer { appleBusy = false }
+            let result: AppleSignIn.Result
+            do {
+                result = try await apple.run()
+            } catch let error as ASAuthorizationError where error.code == .canceled {
+                return
+            } catch let error as ASAuthorizationError where error.code == .unknown {
+                problem = Self.describe(.appleUnavailable)
+                return
+            } catch {
+                problem = "Apple sign-in didn't finish. Try again."
+                return
+            }
+            do throws(Session.SignInError) {
+                try await Session.signInWithApple(idToken: result.idToken, nonce: result.nonce)
+                signedIn()
+            } catch {
+                problem = Self.describe(error)
+            }
+        }
+    }
+
     private func signedIn()
     {
         // A new sign-in is a new session, however the last one ended:
@@ -153,11 +207,70 @@ struct SignInView: View
             return "Google sign-in isn't switched on yet."
         case .wrongGoogle:
             return "That Google account isn't your nomnom account."
+        case .appleOff:
+            return "Apple sign-in isn't switched on yet."
+        case .wrongApple:
+            return "That Apple ID isn't your nomnom account. Share your email when Apple asks."
+        case .appleUnavailable:
+            return "Apple sign-in isn't set up for this build yet."
         case .cancelled:
-            return "Google sign-in was cancelled."
+            return "Sign-in was cancelled."
         case .other(let message):
             return message
         }
+    }
+}
+
+/// A sign-in button in another company's colours, shaped like ours.
+private struct BrandButton<Logo: View>: View
+{
+    let label: String
+    var loading = false
+    let fill: Color
+    let ink: Color
+    var stroke: Color?
+    @ViewBuilder var logo: Logo
+    let action: () -> Void
+
+    init(_ label: String, loading: Bool, fill: Color, ink: Color, stroke: Color? = nil,
+         @ViewBuilder logo: () -> Logo, action: @escaping () -> Void)
+    {
+        self.label = label
+        self.loading = loading
+        self.fill = fill
+        self.ink = ink
+        self.stroke = stroke
+        self.logo = logo()
+        self.action = action
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+        PressScale(dim: false, action: action) {
+            ZStack {
+                if loading {
+                    ProgressView().tint(ink)
+                } else {
+                    HStack(spacing: space(3)) {
+                        logo
+                        Text(label)
+                            .font(.nunito(17, weight: .semibold))
+                            .dynamicTypeSize(...TypeStyle.label.maxSize)
+                    }
+                    .foregroundStyle(ink)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .padding(.horizontal, space(6))
+            .background(fill, in: shape)
+            .overlay {
+                if let stroke {
+                    shape.strokeBorder(stroke, lineWidth: 1)
+                }
+            }
+            .contentShape(shape)
+        }
+        .accessibilityLabel(label)
     }
 }
 

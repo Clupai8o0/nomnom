@@ -6,17 +6,57 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A1000000000000000000G001 /* nomnomShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A003 /* nomnomShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A1000000000000000000H002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000E000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1000000000000000000E002;
+			remoteInfo = nomnomShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A1000000000000000000C004 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A1000000000000000000G001 /* nomnomShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		A1000000000000000000A001 /* nomnom.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = nomnom.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000A002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1000000000000000000A003 /* nomnomShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = nomnomShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000A004 /* ShareInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ShareInfo.plist; sourceTree = "<group>"; };
+		A1000000000000000000A005 /* nomnom.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = nomnom.entitlements; sourceTree = "<group>"; };
+		A1000000000000000000A006 /* nomnomShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = nomnomShare.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A1000000000000000000B001 /* nomnom */ = {isa = PBXFileSystemSynchronizedRootGroup; path = nomnom; sourceTree = "<group>"; };
+		A1000000000000000000B002 /* nomnomShare */ = {isa = PBXFileSystemSynchronizedRootGroup; path = nomnomShare; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A1000000000000000000C001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1000000000000000000C011 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -30,7 +70,11 @@
 			isa = PBXGroup;
 			children = (
 				A1000000000000000000A002 /* Info.plist */,
+				A1000000000000000000A004 /* ShareInfo.plist */,
+				A1000000000000000000A005 /* nomnom.entitlements */,
+				A1000000000000000000A006 /* nomnomShare.entitlements */,
 				A1000000000000000000B001 /* nomnom */,
+				A1000000000000000000B002 /* nomnomShare */,
 				A1000000000000000000D002 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -39,6 +83,7 @@
 			isa = PBXGroup;
 			children = (
 				A1000000000000000000A001 /* nomnom.app */,
+				A1000000000000000000A003 /* nomnomShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -53,10 +98,12 @@
 				A1000000000000000000C002 /* Sources */,
 				A1000000000000000000C001 /* Frameworks */,
 				A1000000000000000000C003 /* Resources */,
+				A1000000000000000000C004 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A1000000000000000000H001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A1000000000000000000B001 /* nomnom */,
@@ -67,6 +114,28 @@
 			productName = nomnom;
 			productReference = A1000000000000000000A001 /* nomnom.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A1000000000000000000E002 /* nomnomShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000F003 /* Build configuration list for PBXNativeTarget "nomnomShare" */;
+			buildPhases = (
+				A1000000000000000000C012 /* Sources */,
+				A1000000000000000000C011 /* Frameworks */,
+				A1000000000000000000C013 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1000000000000000000B002 /* nomnomShare */,
+			);
+			name = nomnomShare;
+			packageProductDependencies = (
+			);
+			productName = nomnomShare;
+			productReference = A1000000000000000000A003 /* nomnomShare.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -79,6 +148,9 @@
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					A1000000000000000000E001 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					A1000000000000000000E002 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -98,12 +170,20 @@
 			projectRoot = "";
 			targets = (
 				A1000000000000000000E001 /* nomnom */,
+				A1000000000000000000E002 /* nomnomShare */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A1000000000000000000C003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1000000000000000000C013 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -120,7 +200,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000C012 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A1000000000000000000H001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1000000000000000000E002 /* nomnomShare */;
+			targetProxy = A1000000000000000000H002 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A1000000000000000000F011 /* Debug */ = {
@@ -171,6 +266,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = nomnom.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = QL7UNKBS7B;
@@ -178,6 +274,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = nomnom;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "nomnom uses the camera to photograph your meals and your scale.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Pick a meal photo you already took.";
@@ -203,6 +300,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = nomnom.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = QL7UNKBS7B;
@@ -210,6 +308,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = nomnom;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				INFOPLIST_KEY_NSCameraUsageDescription = "nomnom uses the camera to photograph your meals and your scale.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Pick a meal photo you already took.";
@@ -224,6 +323,56 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.clupai.nomnom;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A1000000000000000000F031 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = nomnomShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QL7UNKBS7B;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ShareInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = nomnom;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.clupai.nomnom.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A1000000000000000000F032 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = nomnomShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QL7UNKBS7B;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ShareInfo.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = nomnom;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.clupai.nomnom.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -247,6 +396,15 @@
 			buildConfigurations = (
 				A1000000000000000000F021 /* Debug */,
 				A1000000000000000000F022 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000F003 /* Build configuration list for PBXNativeTarget "nomnomShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000F031 /* Debug */,
+				A1000000000000000000F032 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

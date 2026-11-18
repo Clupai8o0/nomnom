@@ -58,6 +58,7 @@ export default function RootLayout()
           options={{ presentation: "fullScreenModal", animation: "fade", contentStyle: { backgroundColor: "#000" } }}
         />
         <Stack.Screen name="meal" options={{ animation: "fade" }} />
+        <Stack.Screen name="share" options={{ animation: "none" }} />
         <Stack.Screen name="weigh" options={{ animation: "fade" }} />
         <Stack.Screen name="edit/[id]" />
         <Stack.Screen name="settings" />

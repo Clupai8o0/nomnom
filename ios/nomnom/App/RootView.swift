@@ -6,6 +6,7 @@ struct RootView: View
 {
     @Environment(Router.self) private var router
     @Environment(\.palette) private var p
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         @Bindable var router = router
@@ -37,10 +38,39 @@ struct RootView: View
         .animation(.easeInOut(duration: 0.25), value: router.cover)
         .onAppear { NavigationSwipe.router = router }
         .onOpenURL { url in open(url) }
+        // The share extension opens `nomnom://share`; if iOS blocked that, the
+        // photo is picked up the next time the app comes forward.
+        .onChange(of: phase, initial: true) { _, now in
+            if now == .active {
+                takeShared()
+            }
+        }
+        .onChange(of: router.signedIn) { _, signedIn in
+            if signedIn {
+                takeShared()
+            }
+        }
+        .onChange(of: router.holding) { _, holding in
+            if !holding {
+                takeShared()
+            }
+        }
+    }
+
+    /// A photo from the share sheet goes straight to the meal screen, as if
+    /// picked in the camera. Left in the inbox while signed out or saving.
+    private func takeShared()
+    {
+        guard router.signedIn, !router.holding, let photo = ShareInbox.take() else {
+            return
+        }
+        router.home()
+        router.push(.meal(.photo(photo)))
     }
 
     /// `nomnom://settings`, `nomnom://snap?mode=scale`, `nomnom://edit/<id>`,
-    /// and the path form (`nomnom:///settings`), like the Expo app's routes.
+    /// `nomnom://share` (the share extension), and the path form
+    /// (`nomnom:///settings`), like the Expo app's routes.
     /// Ignored while signed out or while a screen saves.
     private func open(_ url: URL)
     {
@@ -62,6 +92,9 @@ struct RootView: View
             route = .snap(mode == "scale" ? .scale : .meal)
         case ("onboarding", 1):
             route = .onboarding(editing: mode == "edit")
+        case ("share", 1):
+            takeShared()
+            return
         case ("edit", 2):
             route = .edit(mealId: segments[1])
         default:

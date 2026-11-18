@@ -79,16 +79,61 @@ Nothing committed. Files are `git add -N`. Read `ios/README.md`.
   (5.2-8.8:1). Pushed to main; both phones reinstalled. Onboarding images and
   videos were made for the orange theme and were not redone.
 - Picking an existing photo already works in both apps (photos button on the
-  snap screen). Sharing a photo into nomnom from the Photos/Camera app is not
-  built (needs a share extension; free Apple team can't do App Groups).
+  snap screen). Sharing a photo in from Photos is built since (see the night
+  section above).
 - Prod needs the server change deployed (commit + push) before the button works.
-- The phone is shared: installs queue on `iphone:sam` (guardrail g148). The free
-  team allows 3 apps and the phone is full: reinstall com.clupai.nomnom only.
+- The phone is shared: installs queue on `iphone:sam` (guardrail g148).
+  Reinstall com.clupai.nomnom only.
 - New "Snap" app icon is in, uncommitted (logo session, Codex clean): AppIcon,
   LaunchIcon, mobile/assets/*.png, app.json adaptiveIcon #3B7529. Include it in
   the commit.
 
+## Apple and Google buttons, sharing, paid team, TestFlight (18 Nov, night)
+- Uncommitted on `ios-swift` (the owner has not said "commit" for this batch).
+- Sign-in screens: Google's G and colours on both apps. Sign in with Apple is
+  iPhone only (native sheet, `Core/AppleSignIn.swift`); the server takes the
+  ID token with no keys (`lib/auth.ts`, on only with `APPLE_SIGN_IN=1`).
+- Android share: `mobile/plugins/with-share-intent.js` + `src/app/share.tsx`.
+  APK built against prod and installed (queue phone:owner-android, no UI
+  touched); `/tmp/nomnom-apk/nomnom-prod.apk`. Not yet tried from Photos on
+  the phone (the owner was using it).
+- Onboarding art recoloured green for free (ink swap), both apps.
+- Paid Apple team is live on the same team ID QL7UNKBS7B: profiles now last
+  a year and carry Sign in with Apple and the app group. The 3-app free limit
+  is gone.
+- iPhone share extension `ios/nomnomShare` (+ `ShareInfo.plist`,
+  `nomnomShare.entitlements`, hand-added target in the pbxproj). It writes a
+  2048 px JPEG to the app group inbox and opens `nomnom://share`;
+  `Core/ShareInbox.swift` + `RootView` route it to the meal screen, and also
+  pick it up on foreground/sign-in. Xcode refuses
+  `APPLICATION_EXTENSION_API_ONLY = NO`, so the open call is a runtime lookup
+  (App Review could object; if so, drop `openApp()`'s lookup and keep the inbox).
+- Tested on the iOS 27 sim with Maestro: Photos > Share > nomnom > meal screen
+  with the photo, inbox empty after. Installed on the iPhone (queue iphone:sam).
+- `PrivacyInfo.xcprivacy` and `ITSAppUsesNonExemptEncryption = NO` added.
+- `ios/testflight.sh` archives and exports a signed App Store `.ipa` (worked:
+  Apple Distribution cert made, 4.8 MB). `upload` mode not run: it is
+  outward-facing and needs the App Store Connect record. Homebrew rsync breaks
+  Xcode's export; the script puts /usr/bin first.
+- Reviews: Codex high on the share work, 2 findings (prune order fixed; the
+  runtime open call kept on purpose), then 2 narrow re-checks, last "no
+  findings". DeepSeek out of credit. Opus wrote all of this batch: small
+  native glue tied to a hand-edited pbxproj and device signing.
+- Gemini pass (19 Nov, after midnight; Grok hung again, g147): fixed a spinner
+  card with Cancel (fades in after 0.4 s, for iCloud photos), a UIImage
+  fallback, no ImageIO cache, closing only once iOS answers the open (if it
+  refuses: "Saved for nomnom" alert), Cancel removes the filed copy, pickup
+  when `router.holding` ends, privacy manifest (photos linked; Name, UserID,
+  Fitness added), TestFlight build number = UTC date + second of day.
+  Not fixed (rare): a non-share deep link while a fresh share waits can win
+  over it. Codex reviewed the fixes (2 more found and fixed, then "no
+  findings"). Sim re-test passed; export re-run (build 20261118.47324);
+  reinstalled on the iPhone.
+
 ## Left, in order
+0. Owner: say "commit and deploy" (push `ios-swift:main` deploys Vercel), set
+   `APPLE_SIGN_IN=1` on Vercel, make the App Store Connect record, then
+   `ios/testflight.sh upload` once the owner confirms the upload.
 1. Done: Xcode signed in. Signing now waits only on a connected phone.
 2. Done: installed on Samridh's iPhone (18 Nov). Owner still has to trust the
    developer (Settings > General > VPN & Device Management) before it opens.

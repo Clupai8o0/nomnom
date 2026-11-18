@@ -35,6 +35,9 @@ call one service. `lib/contract.ts` is the fixed wire contract shared with
   the ID-token path, which ignores that flag for Google. It links to the seeded
   user by email, which works because the seed sets `emailVerified: true`.
   Both apps use the redirect flow through `expo-authorization-proxy`.
+  Apple follows the same rule, iPhone only: the native app sends Apple's ID
+  token, so there is no Services ID or secret. `APPLE_SIGN_IN=1` on the server
+  turns it on; the paid team (QL7UNKBS7B) carries the entitlement.
 - Better Auth owns its core tables. After plugin changes, use `pnpm auth:schema`
   to regenerate their Prisma block. Expo needs no OAuth tables or list-field shim.
 - Prisma 7 URLs live in `prisma.config.ts` and `lib/db.ts`; the client generates
@@ -62,6 +65,11 @@ call one service. `lib/contract.ts` is the fixed wire contract shared with
   `focusAt` for tap-to-focus. Expo Go ships its own native camera, so there a
   tap shows the ring but focus stays continuous; it really moves only in a dev
   or EAS build. Re-make the patch if you bump expo-camera.
+- Android's share sheet sends photos into the app: `mobile/plugins/with-share-intent.js`
+  turns the share into `nomnom://share?uri=<content uri>`, and `src/app/share.tsx`
+  copies the photo into the cache and hands it to the meal flow. Needs a prebuild.
+  On iPhone a share extension (`ios/nomnomShare`) files the photo in the app
+  group and opens `nomnom://share`; `ios/README.md` has the details.
 - The phone sends `X-Timezone` on every call; the server moves the account's
   timezone to match, so `localDate` follows the traveller.
 - Local run: `NOMNOM_FAKE_AI=1 NOMNOM_DEV_ACTOR=1 pnpm dev`, then in `mobile/`
