@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NomnomAPIURL</key>
+	<string>$(NOMNOM_API_URL)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Fredoka_500Medium.ttf</string>
+		<string>Fredoka_600SemiBold.ttf</string>
+		<string>NunitoSans_400Regular.ttf</string>
+		<string>NunitoSans_600SemiBold.ttf</string>
+		<string>NunitoSans_700Bold.ttf</string>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchIcon</string>
+		<key>UIImageRespectsSafeAreaInsets</key>
+		<true/>
+	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.clupai.nomnom</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nomnom</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIUserInterfaceStyle</key>
+	<string>Automatic</string>
+</dict>
+</plist>
