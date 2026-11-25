@@ -84,10 +84,12 @@ export async function guardPasswordChange(_account: unknown, context: {
   context: { session?: { user: { emailVerified: boolean } } | null };
 } | null): Promise<void>
 {
-  // Recovery only changes unverified users. Reject their password rotation
-  // before Better Auth can revoke the owner's newly created social session.
-  const revoke = (context?.body as { revokeOtherSessions?: unknown } | undefined)?.revokeOtherSessions;
-  if (context?.path === "/change-password" && revoke === true && context.context.session?.user.emailVerified !== true) {
+  // An unverified account may belong to a squatter. Its session snapshot stays
+  // unverified even if the owner proves the email mid-request, so refusing here
+  // stops a squatter's change from landing after the owner's reset or social
+  // recovery. Unverified owners use "Forgot password?" instead; the apps never
+  // call change-password.
+  if (context?.path === "/change-password" && context.context.session?.user.emailVerified !== true) {
     throw new APIError("FORBIDDEN", { code: "email_not_verified", message: "Confirm your email first: reset your password, or sign in with Google or Apple." });
   }
 }

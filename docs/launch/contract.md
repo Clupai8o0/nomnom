@@ -22,8 +22,8 @@ route handlers validate and call one service function.
   Require the provider's verified-email claim on every native/redirect path;
   returning social sign-ins retry any failed cleanup, and password-session
   creation rechecks the current credential under the same user-row lock.
-  Rotating sessions during a password change requires a verified email so an
-  in-flight unverified session cannot revoke the owner's new social session.
+  Changing a password requires a verified email, so a squatter's in-flight
+  change cannot land after the owner's reset or revoke their new session.
 - New users get `timezone` from the first request's `X-Timezone` (already done by
   `syncTimezone`) and `dayRolloverHour` 4.
 - `NOMNOM_USER_EMAIL` and `actorForEmail` stay only for `prisma/seed.ts`.

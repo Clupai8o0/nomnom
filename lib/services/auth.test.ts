@@ -140,7 +140,8 @@ describe("password changes", () => {
     await expect(guardPasswordChange({}, { path: "/sign-in/email", context: { session: null } })).resolves.toBeUndefined();
   });
 
-  it("allows an unverified password change when it does not rotate sessions", async () => {
-    await expect(guardPasswordChange({}, { path: "/change-password", context: { session: { user: { emailVerified: false } } } })).resolves.toBeUndefined();
+  it("refuses any unverified password change, so a squatter's cannot land after the owner's reset", async () => {
+    await expect(guardPasswordChange({}, { path: "/change-password", context: { session: { user: { emailVerified: false } } } })).rejects.toMatchObject({ status: "FORBIDDEN" });
+    await expect(guardPasswordChange({}, { path: "/change-password", body: { revokeOtherSessions: false }, context: { session: { user: { emailVerified: false } } } })).rejects.toMatchObject({ status: "FORBIDDEN" });
   });
 });
