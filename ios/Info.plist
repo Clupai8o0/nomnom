@@ -4,6 +4,8 @@
 <dict>
 	<key>NomnomAPIURL</key>
 	<string>$(NOMNOM_API_URL)</string>
+	<key>NOMNOM_RC_KEY</key>
+	<string>$(NOMNOM_RC_KEY)</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Fredoka_500Medium.ttf</string>

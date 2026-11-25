@@ -7,6 +7,7 @@ import Foundation
 final class AppStore
 {
     private(set) var today: TodayView?
+    private(set) var me: MeView?
     var reward: Reward?
     /// Bumps on each `celebrate`, so reward UI and haptics key off identity not value equality.
     private(set) var rewardSequence = 0
@@ -20,6 +21,8 @@ final class AppStore
     // as written, so a refresh sent before it can't put the old day back.
     private var latest = 0
     private var written = 0
+    private var latestMe = 0
+    private var writtenMe = 0
     private(set) var epoch = 0
 
     /// Whether home should still check for a missing profile this sign-in.
@@ -38,6 +41,35 @@ final class AppStore
             today = fresh
         }
         return fresh
+    }
+
+    @discardableResult
+    func refreshMe() async throws(ApiFailure) -> MeView
+    {
+        latestMe += 1
+        let mine = latestMe
+        let myEpoch = epoch
+        let fresh = try await API.me()
+        if mine > writtenMe && myEpoch == epoch {
+            writtenMe = mine
+            me = fresh
+            // Only for the account still signed in: a late answer for the old
+            // one must not log RevenueCat back into it. Purchase and restore
+            // log in again and stop if this failed.
+            Task {
+                guard self.sameSession(myEpoch) else {
+                    return
+                }
+                try? await PurchasesService.logIn(userId: fresh.user.id)
+            }
+        }
+        return fresh
+    }
+
+    func applyMe(_ view: MeView)
+    {
+        writtenMe = latestMe
+        me = view
     }
 
     /// After a log: play the reward and fold the log into today at once, so home
@@ -140,6 +172,7 @@ final class AppStore
         rewardDismissTask?.cancel()
         rewardDismissTask = nil
         today = nil
+        me = nil
         reward = nil
     }
 }

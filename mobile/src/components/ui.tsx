@@ -122,9 +122,18 @@ export function Button({
   const p = usePalette();
   // Disabled is solid grey with muted ink, never a faded orange (owner, 14 Nov 2026).
   const off = Boolean(disabled) && !loading;
-  const filled = kind === "primary" || kind === "soft";
-  const bg = off ? (filled ? p.sunk : "transparent") : kind === "primary" ? p.accent : kind === "soft" ? p.accentSoft : "transparent";
-  const fg = off ? p.inkMuted : kind === "primary" ? p.onAccent : kind === "danger" ? p.danger : p.accent;
+  const filled = kind === "primary" || kind === "soft" || kind === "danger";
+  const bg = off
+    ? (filled ? p.sunk : "transparent")
+    : kind === "primary"
+      ? p.accent
+      : kind === "soft"
+        ? p.accentSoft
+        : kind === "danger"
+          ? p.danger
+          : "transparent";
+  // onAccent is white on light red and near-black on dark mode's pale red, so both pass contrast.
+  const fg = off ? p.inkMuted : kind === "primary" || kind === "danger" ? p.onAccent : p.accent;
   return (
     <PressScale
       testID={testID}
@@ -141,11 +150,15 @@ export function Button({
     >
       {loading ? (
         <ActivityIndicator color={fg} />
-      ) : (
+      ) : icon ? (
         <View style={styles.buttonInner}>
-          {icon ? <Icon name={icon} size={22} color={fg} /> : null}
+          <Icon name={icon} size={22} color={fg} />
           <T variant="label" color={fg} style={{ fontSize: 17 }}>{label}</T>
         </View>
+      ) : (
+        // Full width and centred, not sized to the text: Android measured some
+        // labels a hair narrow and dropped the last word ("Join the waitlist").
+        <T variant="label" color={fg} style={styles.buttonLabel}>{label}</T>
       )}
     </PressScale>
   );
@@ -238,6 +251,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonInner: { flexDirection: "row", alignItems: "center", gap: space(2) },
+  buttonLabel: { fontSize: 17, alignSelf: "stretch", textAlign: "center" },
   chip: {
     minHeight: 44,
     paddingHorizontal: space(4),

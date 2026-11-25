@@ -1,0 +1,200 @@
+.shell {
+  --accent: #3b7529;
+  --accent-soft: #86c26b;
+  --gold: #f2c63d;
+  --ground: #fbf7ef;
+  --ink: #1b1a17;
+  --ink-muted: #5c574f;
+  --card: #fffdf8;
+  --border: #e8e0d4;
+  --focus: #3b7529;
+  --radius-card: 16px;
+  --radius-input: 12px;
+
+  min-height: 100dvh;
+  font-family: var(--font-body), "Nunito Sans", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+@media (prefers-color-scheme: dark) {
+  .shell {
+    --accent: #86c26b;
+    --accent-soft: #3b7529;
+    --ground: #1b1a17;
+    --ink: #f5f0e6;
+    --ink-muted: #a8a094;
+    --card: #26241f;
+    --border: #3d3a34;
+    --focus: #86c26b;
+  }
+}
+
+.wrap {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+.wrapWide {
+  max-width: 44rem;
+}
+
+.header {
+  margin-bottom: 2.5rem;
+}
+
+.logo {
+  font-family: var(--font-heading), Fredoka, system-ui, sans-serif;
+  font-size: 2.25rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 0 0 0.75rem;
+}
+
+.pitch {
+  font-size: 1.2rem;
+  margin: 0;
+  color: var(--ink);
+}
+
+.storeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 2rem 0 2.5rem;
+}
+
+.storeBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.65rem 1.1rem;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink-muted);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.storeBadge:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.sectionTitle {
+  font-family: var(--font-heading), Fredoka, system-ui, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin: 0 0 1rem;
+}
+
+.featureList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.featureCard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 1.1rem 1.25rem;
+}
+
+.featureCard h3 {
+  font-family: var(--font-heading), Fredoka, system-ui, sans-serif;
+  font-size: 1.05rem;
+  margin: 0 0 0.35rem;
+}
+
+.featureCard p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+
+.featureTag {
+  display: inline-block;
+  margin-top: 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.footer {
+  margin-top: 3rem;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.footer a {
+  color: var(--ink);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.footer a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.pageTitle {
+  font-family: var(--font-heading), Fredoka, system-ui, sans-serif;
+  font-size: 2rem;
+  font-weight: 600;
+  margin: 0 0 1.5rem;
+}
+
+.prose h2 {
+  font-family: var(--font-heading), Fredoka, system-ui, sans-serif;
+  font-size: 1.2rem;
+  margin: 2rem 0 0.75rem;
+}
+
+.prose h2:first-child {
+  margin-top: 0;
+}
+
+.prose p {
+  margin: 0 0 1rem;
+  color: var(--ink-muted);
+}
+
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prose a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.prose ol {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+  color: var(--ink-muted);
+}

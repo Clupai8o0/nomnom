@@ -12,6 +12,7 @@ model User {
   id              String      @id @default(cuid())
   email           String      @unique
   emailVerified   Boolean     @default(false)
+  role            UserRole    @default(USER)
   name            String?
   image           String?
   timezone        String      @default("Australia/Melbourne")
@@ -24,6 +25,9 @@ model User {
   profile         Profile?
   sessions        Session[]   @relation("Session_user")
   accounts        Account[]   @relation("Account_user")
+  entitlements    Entitlement[]
+  waitlistEntries WaitlistEntry[]
+  aiCalls         AiCall[]
 
   @@map("user")
 }
@@ -39,12 +43,13 @@ model Meal {
   estimateKcal    Int
   answers         Json       @default("[]")
   source          MealSource
-  clientRequestId String?    @unique
+  clientRequestId String?
   deletedAt       DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
   @@index([userId, localDate])
+  @@unique([userId, clientRequestId])
   @@map("meal")
 }
 
@@ -83,11 +88,83 @@ model WeightLog {
   kg              Float
   note            String?
   source          WeighSource @default(MANUAL)
-  clientRequestId String?     @unique
+  clientRequestId String?
   deletedAt       DateTime?
 
   @@index([userId, localDate])
+  @@unique([userId, clientRequestId])
   @@map("weight_log")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum EntitlementSource {
+  STORE
+  COMP
+}
+
+model Entitlement {
+  id          String            @id @default(cuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key         String
+  source      EntitlementSource
+  store       String?
+  productId   String?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  note        String?
+  grantedById String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([userId, key, source])
+  @@map("entitlement")
+}
+
+model BillingEvent {
+  id         String   @id
+  userId     String?
+  type       String
+  receivedAt DateTime @default(now())
+  payload    Json
+
+  @@map("billing_event")
+}
+
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  feature   String
+  createdAt DateTime @default(now())
+
+  @@unique([email, feature])
+  @@map("waitlist_entry")
+}
+
+enum AiCallKind {
+  MEAL_PHOTO
+  MEAL_TEXT
+  SCALE
+}
+
+model AiCall {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      AiCallKind
+  ok        Boolean
+  localDate DateTime   @db.Date
+  createdAt DateTime   @default(now())
+
+  @@index([userId, localDate])
+  @@index([userId, createdAt])
+  @@map("ai_call")
 }
 
 /// The answers behind a suggested calorie target (docs/calorie-targets.md in
@@ -179,4 +256,13 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
 }

@@ -68,6 +68,11 @@ struct MealView: View
     init(source: MealSource)
     {
         self.source = source
+        if AiConsent.value != true {
+            _phase = State(initialValue: .draft(typedDraft()))
+            _typing = State(initialValue: true)
+            return
+        }
         switch source {
         case .photo:
             _phase = State(initialValue: .reading(step: .preparing))
@@ -338,7 +343,7 @@ struct MealView: View
             }
             .padding(.top, space(1))
 
-            if hasPhoto, !typing, !showDetails, !locked, !saving {
+            if hasPhoto, uploadInput != nil, !typing, !showDetails, !locked, !saving {
                 PressScale {
                     showDetails = true
                 } label: {
@@ -350,7 +355,7 @@ struct MealView: View
                 .accessibilityIdentifier("meal-add-details")
             }
 
-            if hasPhoto, showDetails, !locked {
+            if hasPhoto, uploadInput != nil, showDetails, !locked {
                 VStack(alignment: .leading, spacing: space(3)) {
                     TextField("", text: $note, prompt: notePrompt("e.g. cooked in butter, ate about half"),
                               axis: .vertical)
@@ -425,7 +430,7 @@ struct MealView: View
                         .modifier(MealKcalStyle())
                         .accessibilityIdentifier("meal-typed")
                         .id("meal-typed-field")
-                    if hasPhoto, !locked {
+                    if hasPhoto, uploadInput != nil, !locked {
                         NButton("Use the estimate", kind: .ghost, fit: true) {
                             typing = false
                             typed = ""
@@ -558,6 +563,11 @@ struct MealView: View
         guard case .photo(let url) = source else {
             return
         }
+        if AiConsent.value != true {
+            phase = .draft(typedDraft())
+            typing = true
+            return
+        }
         do {
             // The original came from the camera or library; make the 768 px
             // upload copy here, under "Getting the photo ready…".
@@ -602,6 +612,11 @@ struct MealView: View
     {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
+            return
+        }
+        if AiConsent.value != true {
+            phase = .draft(typedDraft())
+            typing = true
             return
         }
         phase = .reading(step: .looking)

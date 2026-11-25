@@ -15,7 +15,7 @@ cp .env.example .env # set local Postgres, auth secret and account credentials
 pnpm db:generate
 pnpm db:deploy
 pnpm db:seed
-NOMNOM_FAKE_AI=1 NOMNOM_DEV_ACTOR=1 pnpm dev
+pnpm dev
 ```
 
 | Command | Purpose |
@@ -24,9 +24,9 @@ NOMNOM_FAKE_AI=1 NOMNOM_DEV_ACTOR=1 pnpm dev
 | `pnpm db:diff` | Compare configured database with schema; empty after deploy |
 | `pnpm auth:schema` | Print Better Auth's generated Prisma models |
 
-Use fake AI for local testing; it cannot activate in production. Real analysis
-requires `ANTHROPIC_API_KEY`; `NOMNOM_AI_MODEL` overrides the default model.
-Sign-up is disabled; seed creates the account. Sessions last 90 days.
+Analysis needs `ANTHROPIC_API_KEY`; `NOMNOM_AI_MODEL` overrides the default
+model. Anyone can sign up; `NOMNOM_ADMIN_EMAILS` names the admins. Sessions last
+90 days. Release status and store steps: `docs/launch/`.
 
 Days roll over at 4am in the user's timezone. Meals and weigh-ins are
 soft-deleted; request IDs prevent duplicate logs. See `AGENTS.md` for migration

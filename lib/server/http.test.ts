@@ -18,6 +18,7 @@ beforeEach(() => {
 describe("JSON API boundary", () => {
   it.each([
     ["UNAUTHORIZED", 401], ["NOT_FOUND", 404], ["INVALID_INPUT", 400], ["CONFLICT", 409], ["AI_UNAVAILABLE", 503],
+    ["FORBIDDEN", 403], ["RATE_LIMITED", 429],
   ] as const)("maps %s to %i with a contract error body", async (code, status) => {
     const route = jsonRoute(null, async () => { throw new ServiceError(code, "Test error"); });
     const res = await route(new Request("http://localhost/api/v1/today"), context);

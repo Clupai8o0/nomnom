@@ -92,6 +92,7 @@ enum Session
         case appleUnavailable
         /// The person backed out on Google's or Apple's own screen.
         case cancelled
+        case accountExists
         case other(String)
     }
 
@@ -184,6 +185,7 @@ enum Session
         if !hasCookie {
             throw .other("Signed in, but no session came back.")
         }
+        Keychain.set(StoreKey.signInProvider, "google")
     }
 
     /// Sign in with the ID token from Apple's own sheet. `nonce` is the raw
@@ -234,6 +236,7 @@ enum Session
         if !hasCookie {
             throw .other("Signed in, but no session came back.")
         }
+        Keychain.set(StoreKey.signInProvider, "apple")
     }
 
     /// Percent-encode a query value strictly: Google's URL is full of & and =.
@@ -273,6 +276,47 @@ enum Session
         if !hasCookie {
             throw .other("Signed in, but no session came back.")
         }
+        Keychain.set(StoreKey.signInProvider, "email")
+    }
+
+    static func signUp(email: String, password: String, name: String) async throws(SignInError)
+    {
+        var request = URLRequest(url: Config.apiBase.appending(path: "api/auth/sign-up/email"))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 15
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(Config.origin, forHTTPHeaderField: "Origin")
+        request.httpBody = try? JSONEncoder().encode([
+            "email": email,
+            "password": password,
+            "name": name,
+        ])
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await API.session.data(for: request)
+        } catch {
+            throw .offline
+        }
+        guard let http = response as? HTTPURLResponse else {
+            throw .offline
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            let parsed = try? JSONDecoder().decode(ApiErrorBody.self, from: data)
+            let body = try? JSONDecoder().decode([String: String].self, from: data)
+            if http.statusCode == 409 || (parsed?.error.code ?? body?["code"])?.contains("ALREADY_EXISTS") == true {
+                throw .accountExists
+            }
+            let message = parsed?.error.message
+                ?? body?["message"]
+            throw .other(message ?? "Couldn't create your account (\(http.statusCode)).")
+        }
+        forget()
+        absorb(http)
+        if !hasCookie {
+            throw .other("Account created, but no session came back.")
+        }
+        Keychain.set(StoreKey.signInProvider, "email")
     }
 
     /// Best effort on the server; always forgets locally.
@@ -289,6 +333,8 @@ enum Session
         request.httpBody = Data("{}".utf8)
         _ = try? await API.session.data(for: request)
         forget()
+        PurchasesService.logOut()
         Keychain.delete(StoreKey.onboardingSkipped)
+        Keychain.delete(StoreKey.signInProvider)
     }
 }

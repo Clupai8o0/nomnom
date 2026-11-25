@@ -7,6 +7,9 @@ import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { configurePurchases } from "@/lib/purchases";
+// Loaded first so a 401 from any screen signs out (see lib/session.ts).
+import "@/lib/session";
 import { loadThemeChoice, usePalette, useScheme } from "@/lib/theme";
 
 void SplashScreen.preventAutoHideAsync();
@@ -18,6 +21,7 @@ export default function RootLayout()
   const [themeReady, setThemeReady] = useState(false);
   useEffect(() => {
     void loadThemeChoice().finally(() => setThemeReady(true));
+    void configurePurchases();
   }, []);
   const [loaded, error] = useFonts({
     Fredoka_500Medium,
@@ -63,6 +67,9 @@ export default function RootLayout()
         <Stack.Screen name="edit/[id]" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="onboarding" />
+        <Stack.Screen name="plus" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+        <Stack.Screen name="soon" />
+        <Stack.Screen name="consent" options={{ animation: "fade", gestureEnabled: false }} />
       </Stack>
     </SafeAreaProvider>
   );

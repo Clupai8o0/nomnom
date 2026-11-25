@@ -5,8 +5,7 @@ import { createLocalAccountIssuer } from "@better-auth/core/db";
 import { auth } from "../lib/auth";
 
 /**
- * Creates the one account. Sign-up is disabled in lib/auth.ts, so this is the
- * only way in — by design, for a single-user app on the open internet.
+ * Creates an optional local account. Public sign-up also creates accounts.
  *
  * Set NOMNOM_PASSWORD to choose your own; otherwise one is generated and
  * printed once. Re-running is safe: an existing password is left alone.

@@ -105,6 +105,12 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return (await response.json()) as T;
 }
 
+/** Authenticated JSON under /api/v1. Shared with launch endpoints. */
+export async function v1Call<T>(method: string, path: string, body?: unknown): Promise<T>
+{
+  return call<T>(method, path, body);
+}
+
 export const api = {
   today: () => call<TodayView>("GET", "/today"),
   analyzeMeal: (req: AnalyzeMealRequest) => call<MealDraft>("POST", "/meals/analyze", req),

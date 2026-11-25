@@ -15,7 +15,6 @@ const raw = { isFood: false, title: "", estimateKcal: 0, items: [], questions: [
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.stubEnv("NOMNOM_FAKE_AI", "0");
   parse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: raw });
 });
 afterEach(() => {
@@ -24,19 +23,15 @@ afterEach(() => {
 });
 
 describe("meal and scale AI", () => {
-  it("returns deterministic meal and scale fixtures without constructing a client", async () => {
-    vi.stubEnv("NOMNOM_FAKE_AI", "1");
-    const meal = await estimateMeal({ photo });
-    expect(meal).toMatchObject({ title: "Chicken burrito bowl", estimateKcal: 720 });
-    expect(meal.questions).toHaveLength(2);
-    expect(await estimateMeal({ note: "Chicken burrito bowl" })).toEqual(meal);
-    expect(await readScale(photo)).toEqual({ value: 78.4, unit: "kg", shownAs: "78.4 kg" });
-    expect(construct).not.toHaveBeenCalled();
+  it("returns mocked structured scale output", async () => {
+    const scale = { value: 78.4, unit: "kg", shownAs: "78.4 kg" };
+    parse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: scale });
+    expect(await readScale(photo)).toEqual(scale);
+    expect(construct).toHaveBeenCalledOnce();
   });
 
-  it("ignores fake AI in production and uses the model override", async () => {
+  it("uses the model override in production", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NOMNOM_FAKE_AI", "1");
     vi.stubEnv("NOMNOM_AI_MODEL", "test-model");
     await estimateMeal({ photo });
     expect(parse).toHaveBeenCalledWith(expect.objectContaining({
@@ -127,8 +122,7 @@ describe("meal and scale AI", () => {
     ]);
   });
 
-  it.each(["0", "1"])("rejects missing photo and note before using fake AI=%s or the provider", async (fake) => {
-    vi.stubEnv("NOMNOM_FAKE_AI", fake);
+  it("rejects missing photo and note before using the provider", async () => {
     await expect(estimateMeal({})).rejects.toMatchObject({ code: "INVALID_INPUT" });
     expect(construct).not.toHaveBeenCalled();
   });

@@ -1,14 +1,47 @@
-# The whole loop against a local fake-AI server (NOMNOM_FAKE_AI=1 NOMNOM_DEV_ACTOR=1):
-# snap a meal, answer a question, log it; weigh in; open the meal and fix it.
-# Run in Expo Go: maestro --device emulator-5554 test -e URL=exp://10.0.2.2:8082 .maestro/log-day.yaml
-appId: host.exp.exponent
+# A new person's first day, against a local server with real Claude:
+# sign up, skip setup, allow photo reading, describe a meal and log it,
+# join a waitlist, then delete the account.
+# Server: `pnpm dev -H 0.0.0.0` (ANTHROPIC_API_KEY in .env).
+# App: a release APK built with EXPO_PUBLIC_API_URL=http://10.0.2.2:3000.
+# Run: maestro --device emulator-5554 test -e EMAIL=e2e-$(date +%s)@example.com .maestro/log-day.yaml
+appId: com.clupai.nomnom
 ---
-- openLink: ${URL}
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "signup-open"
+    timeout: 30000
+- tapOn:
+    id: "signup-open"
+- tapOn:
+    id: "signup-email"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "signup-password"
+- inputText: "correct-horse-battery"
+- hideKeyboard
+- takeScreenshot: 01-sign-up
+- tapOn:
+    id: "signup-submit"
+- extendedWaitUntil:
+    visible:
+      id: "tour-skip"
+    timeout: 30000
+- takeScreenshot: 01b-tour
+- tapOn:
+    id: "tour-skip"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-skip"
+    timeout: 15000
+- tapOn:
+    id: "onboarding-skip"
 - extendedWaitUntil:
     visible:
       id: "snap-meal"
-    timeout: 90000
-- takeScreenshot: 01-home
+    timeout: 30000
+- takeScreenshot: 02-home
 - tapOn:
     id: "snap-meal"
 - runFlow:
@@ -19,44 +52,69 @@ appId: host.exp.exponent
       - tapOn: "While using the app"
 - extendedWaitUntil:
     visible:
-      id: "shutter"
+      id: "snap-describe"
     timeout: 15000
-- takeScreenshot: 02-camera
 - tapOn:
-    id: "shutter"
+    id: "snap-describe"
+- extendedWaitUntil:
+    visible:
+      id: "consent-allow"
+    timeout: 15000
+- takeScreenshot: 03-consent
+- tapOn:
+    id: "consent-allow"
+- extendedWaitUntil:
+    visible:
+      id: "meal-note"
+    timeout: 15000
+- tapOn:
+    id: "meal-note"
+- inputText: "two eggs on toast and a flat white"
+- tapOn:
+    id: "meal-describe-go"
 - extendedWaitUntil:
     visible:
       id: "meal-log"
-    timeout: 30000
-- takeScreenshot: 03-draft
-- tapOn:
-    id: "q0-o0"
-- takeScreenshot: 04-answered
+    timeout: 60000
+- takeScreenshot: 04-draft
 - tapOn:
     id: "meal-log"
 - extendedWaitUntil:
     visible:
-      id: "snap-meal"
-    timeout: 20000
-- takeScreenshot: 05-reward
+      id: "home-soon-teaser"
+    timeout: 30000
+- takeScreenshot: 05-logged
 - tapOn:
-    id: "weigh-in"
+    id: "home-soon-teaser"
 - extendedWaitUntil:
     visible:
-      id: "snap-type"
+      id: "soon-join-coach"
     timeout: 15000
 - tapOn:
-    id: "snap-type"
-- tapOn:
-    id: "weigh-kg"
-- eraseText: 8
-- inputText: "72.4"
-- assertVisible: "72.4"
-- takeScreenshot: 06-weigh
-- tapOn:
-    id: "weigh-save"
+    id: "soon-join-coach"
 - extendedWaitUntil:
     visible:
-      id: "snap-meal"
-    timeout: 20000
-- takeScreenshot: 07-home-after
+      id: "soon-joined-coach"
+    timeout: 15000
+- takeScreenshot: 06-waitlist
+- tapOn:
+    id: "soon-back"
+- tapOn:
+    id: "open-settings"
+- scrollUntilVisible:
+    element:
+      id: "account-delete"
+- takeScreenshot: 07-settings
+- tapOn:
+    id: "account-delete"
+- tapOn:
+    id: "delete-confirm-field"
+- inputText: "DELETE"
+- takeScreenshot: 08-delete
+- tapOn:
+    id: "delete-confirm"
+- extendedWaitUntil:
+    visible:
+      id: "signup-open"
+    timeout: 30000
+- takeScreenshot: 09-deleted

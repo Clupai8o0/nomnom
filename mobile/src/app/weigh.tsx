@@ -15,9 +15,11 @@ import { Button, IconButton, PressScale, T } from "@/components/ui";
 import { ApiFailure, api, nowWithOffset, requestId } from "@/lib/api";
 import type { LogWeightRequest } from "../../../lib/contract";
 import { rejectedForSure, useHoldWhile } from "@/lib/hold";
+import { aiAllowed } from "@/lib/consent";
 import { prepareForUpload } from "@/lib/photos";
 import { celebrate, refreshToday, useAppState } from "@/lib/store";
 import { font, radius, space, usePalette } from "@/lib/theme";
+import { leaveToSignIn } from "@/lib/session";
 
 const MIN_KG = 20;
 const MAX_KG = 400;
@@ -79,6 +81,14 @@ export default function Weigh()
     let live = true;
     (async () => {
       try {
+        const decision = await aiAllowed({ pathname: "/weigh", uri });
+        if (decision !== "allowed") {
+          // Not answered yet: the consent screen is already up; leave it.
+          if (decision === "denied" && live) {
+            router.replace({ pathname: "/weigh" });
+          }
+          return;
+        }
         const prepared = await prepareForUpload(uri);
         const result = await api.readWeight(prepared.input);
         if (!live) {
@@ -96,7 +106,7 @@ export default function Weigh()
         }
       } catch (error) {
         if (error instanceof ApiFailure && error.status === 401) {
-          router.replace("/sign-in");
+          void leaveToSignIn();
           return;
         }
         if (live && !touched.current) {
@@ -160,7 +170,7 @@ export default function Weigh()
       }
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       if (error instanceof ApiFailure && rejectedForSure(error.status)) {

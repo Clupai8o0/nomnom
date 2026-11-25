@@ -281,6 +281,10 @@ struct WeighView: View
 
     private func readScale() async
     {
+        if AiConsent.value != true {
+            reading = false
+            return
+        }
         guard let photo else {
             return
         }

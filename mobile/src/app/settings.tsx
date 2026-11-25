@@ -4,15 +4,21 @@
  */
 
 import { router, useFocusEffect } from "expo-router";
-import * as SecureStore from "expo-secure-store";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Linking, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as WebBrowser from "expo-web-browser";
+import { DeleteAccountSheet } from "@/components/DeleteAccountSheet";
+import { Icon } from "@/components/Icon";
 import { Button, Card, Chip, IconButton, PressScale, T } from "@/components/ui";
 import { ApiFailure, api, type Profile, type ProfileView, type Sex } from "@/lib/api";
-import { authClient, forgetSession } from "@/lib/auth";
-import { refreshToday, signedOut, useAppState } from "@/lib/store";
-import { font, radius, setThemeChoice, space, type ThemeChoice, usePalette, useThemeChoice } from "@/lib/theme";
+import { consentLabel, readAiConsent, type AiConsent } from "@/lib/consent";
+import type { MeView } from "@/lib/launch";
+import { waitlistFeatures } from "@/lib/launch";
+import { revenueCatEnabled } from "@/lib/purchases";
+import { refreshMe, refreshToday, useAppState } from "@/lib/store";
+import { font, lift, radius, setThemeChoice, space, type ThemeChoice, usePalette, useThemeChoice } from "@/lib/theme";
+import { leaveToSignIn } from "@/lib/session";
 
 function targetFloor(sex: Sex | undefined): number
 {
@@ -36,12 +42,75 @@ function profileSaveBody(profile: Profile, patch: Partial<Profile> & { applyTarg
   return { ...profile, ...patch };
 }
 
+function plusLine(plan: MeView["plan"]): { title: string; tag?: string }
+{
+  if (plan.plus && plan.source === "COMP") {
+    return { title: "Free from the nomnom team", tag: "On" };
+  }
+  if (plan.plus && plan.source === "ADMIN") {
+    return { title: "On (admin)", tag: "On" };
+  }
+  if (plan.plus && plan.source === "STORE" && plan.expiresAt) {
+    const when = new Date(plan.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    return { title: `Renews ${when}`, tag: "On" };
+  }
+  if (plan.plus) {
+    return { title: "Active", tag: "On" };
+  }
+  return { title: "Get Plus" };
+}
+
+function SettingsGroup({ title, children }: { title?: string; children: ReactNode })
+{
+  const p = usePalette();
+  return (
+    <View style={{ gap: space(2) }}>
+      {title ? <T variant="label" muted style={styles.groupTitle}>{title}</T> : null}
+      <View style={[styles.rows, { backgroundColor: p.surface }, lift(p, 1)]}>{children}</View>
+    </View>
+  );
+}
+
+function SettingsRow({
+  onPress,
+  testID,
+  danger,
+  chevron,
+  children,
+}: {
+  onPress?: () => void;
+  testID?: string;
+  danger?: boolean;
+  children: ReactNode;
+  chevron?: boolean;
+})
+{
+  const p = usePalette();
+  const showChev = onPress && chevron !== false;
+  const body = (
+    <View style={[styles.row, danger ? { } : null]}>
+      {children}
+      {showChev ? <Icon name="chev" size={20} color={p.inkMuted} /> : null}
+    </View>
+  );
+  if (!onPress) {
+    return body;
+  }
+  return (
+    <PressScale onPress={onPress} testID={testID} style={{ width: "100%" }}>
+      {body}
+    </PressScale>
+  );
+}
+
 export default function Settings()
 {
   const p = usePalette();
   const theme = useThemeChoice();
   const insets = useSafeAreaInsets();
-  const { today } = useAppState();
+  const { today, me } = useAppState();
+  const [aiConsent, setAiConsent] = useState<AiConsent>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [text, setText] = useState(today?.targetKcal ? String(today.targetKcal) : "");
   const [profileView, setProfileView] = useState<ProfileView | null>(null);
   const [saving, setSaving] = useState(false);
@@ -70,12 +139,14 @@ export default function Settings()
     setMessage(null);
     setFloorPrompt(null);
     void refreshToday().catch(() => undefined);
+    void refreshMe().catch(() => undefined);
+    void readAiConsent().then(setAiConsent).catch(() => undefined);
     try {
       setProfileView(await api.profile());
       setProfileLoaded(true);
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       setProfileLoaded(false);
@@ -93,12 +164,13 @@ export default function Settings()
     }, [load]),
   );
 
+  const targetKcal = today?.targetKcal;
   useFocusEffect(
     useCallback(() => {
       if (!dirty.current) {
-        setText(today?.targetKcal ? String(today.targetKcal) : "");
+        setText(targetKcal ? String(targetKcal) : "");
       }
-    }, [today?.targetKcal]),
+    }, [targetKcal]),
   );
 
   async function applySuggestion(): Promise<void>
@@ -119,7 +191,7 @@ export default function Settings()
       setMessage("Saved. It applies from today.", false);
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       setMessage(error instanceof Error ? error.message : "Couldn't save that.");
@@ -145,7 +217,7 @@ export default function Settings()
       setMessage("Saved. It applies from today.", false);
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       if (error instanceof ApiFailure && error.code === "INVALID_INPUT") {
@@ -198,7 +270,7 @@ export default function Settings()
       await load();
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       setMessage(error instanceof Error ? error.message : "Couldn't save that.");
@@ -207,18 +279,15 @@ export default function Settings()
     }
   }
 
+  const signingOut = useRef(false);
+
   async function signOut(): Promise<void>
   {
-    try {
-      await authClient.signOut();
-    } catch {
-      // Offline: the server session ends on its own; forget it here regardless.
-    } finally {
-      await forgetSession();
-      await SecureStore.deleteItemAsync("nomnom_onboarding_skipped").catch(() => undefined);
-      signedOut();
-      router.replace("/sign-in");
+    if (signingOut.current) {
+      return;
     }
+    signingOut.current = true;
+    await leaveToSignIn({ endServerSession: true });
   }
 
   function openOnboarding(): void
@@ -243,6 +312,74 @@ export default function Settings()
         <T variant="title">Settings</T>
         <View style={{ width: 44 }} />
       </View>
+
+      <SettingsGroup title="Account">
+        <View style={styles.row}>
+          <View style={{ flex: 1, gap: space(0.5) }}>
+            <T variant="label" testID="account-email">{me?.user.email ?? "—"}</T>
+          </View>
+        </View>
+        {revenueCatEnabled() || me?.plan.plus ? (
+        <SettingsRow
+          testID="account-plus"
+          chevron={false}
+          onPress={() => router.push("/plus")}
+        >
+          <View style={{ flex: 1, gap: space(0.5) }}>
+            <T variant="label">nomnom Plus</T>
+            <T variant="small" muted>{me ? plusLine(me.plan).title : "…"}</T>
+          </View>
+          {me && plusLine(me.plan).tag ? (
+            <View style={[styles.tag, { backgroundColor: p.accentSoft }]}>
+              <T variant="small" color={p.accent}>{plusLine(me.plan).tag}</T>
+            </View>
+          ) : null}
+        </SettingsRow>
+        ) : null}
+        <SettingsRow testID="account-soon" onPress={() => router.push("/soon")}>
+          <View style={{ flex: 1, gap: space(0.5) }}>
+            <T variant="label">Coming soon</T>
+            <T variant="small" muted>
+              {me
+                ? (() => {
+                    const list = waitlistFeatures(me);
+                    const joined = list.filter((f) => f.joined).length;
+                    return `On ${joined} of ${list.length} lists`;
+                  })()
+                : "…"}
+            </T>
+          </View>
+        </SettingsRow>
+      </SettingsGroup>
+
+      <SettingsGroup title="Privacy">
+        <SettingsRow
+          testID="account-ai-consent"
+          onPress={() => router.push({ pathname: "/consent", params: { pathname: "/settings" } })}
+        >
+          <View style={{ flex: 1, gap: space(0.5) }}>
+            <T variant="label">Photos go to Claude</T>
+            <T variant="small" muted>{consentLabel(aiConsent)}</T>
+          </View>
+        </SettingsRow>
+        <SettingsRow testID="account-privacy" onPress={() => void WebBrowser.openBrowserAsync("https://nomnom.clupai.com/privacy")}>
+          <T variant="label" style={{ flex: 1 }}>Privacy policy</T>
+        </SettingsRow>
+        <SettingsRow testID="account-support" onPress={() => void WebBrowser.openBrowserAsync("https://nomnom.clupai.com/support")}>
+          <T variant="label" style={{ flex: 1 }}>Help and support</T>
+        </SettingsRow>
+      </SettingsGroup>
+
+      <SettingsGroup>
+        <SettingsRow testID="sign-out" onPress={() => void signOut()}>
+          <T variant="label" style={{ flex: 1 }}>Sign out</T>
+        </SettingsRow>
+        <PressScale onPress={() => setDeleteOpen(true)} testID="account-delete" style={{ width: "100%" }}>
+          <View style={styles.row}>
+            <T variant="label" color={p.danger} style={{ flex: 1 }}>Delete account</T>
+          </View>
+        </PressScale>
+      </SettingsGroup>
 
       <Card>
         <T variant="label">Daily calories</T>
@@ -409,12 +546,23 @@ export default function Settings()
         <T variant="small" color={p.accent} numeric>1800 33 4673</T>
       </PressScale>
 
-      <Button label="Sign out" kind="ghost" onPress={() => void signOut()} testID="sign-out" />
+      <DeleteAccountSheet open={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  groupTitle: { paddingHorizontal: space(1), fontSize: 13, letterSpacing: 0.3 },
+  rows: { borderRadius: radius.card, paddingVertical: space(1.5) },
+  row: {
+    minHeight: 60,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space(3.5),
+    paddingHorizontal: space(5),
+    width: "100%",
+  },
+  tag: { borderRadius: radius.tag, paddingHorizontal: space(2.5), paddingVertical: space(1.25) },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   targetRow: { flexDirection: "row", alignItems: "center", gap: space(3), marginTop: space(4) },
   suggestRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space(3) },

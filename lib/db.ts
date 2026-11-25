@@ -1,5 +1,8 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/lib/generated/prisma/client";
+import { checkServerEnv } from "@/lib/env";
+
+checkServerEnv();
 
 // Prisma 7 talks to Postgres through a driver adapter, so the connection string
 // is supplied here rather than in schema.prisma.

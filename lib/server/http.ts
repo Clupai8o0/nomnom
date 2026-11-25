@@ -4,7 +4,7 @@ import type { Actor } from "@/lib/services/types";
 import { ServiceError } from "@/lib/services/errors";
 import { resolveActor } from "./actor";
 
-const STATUS = { UNAUTHORIZED: 401, NOT_FOUND: 404, INVALID_INPUT: 400, CONFLICT: 409, AI_UNAVAILABLE: 503 } as const;
+const STATUS = { UNAUTHORIZED: 401, NOT_FOUND: 404, INVALID_INPUT: 400, CONFLICT: 409, AI_UNAVAILABLE: 503, FORBIDDEN: 403, RATE_LIMITED: 429 } as const;
 type Context = { params: Promise<{ id?: string }> };
 type Handler = (req: Request, context: Context) => Promise<Response>;
 

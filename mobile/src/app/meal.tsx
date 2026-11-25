@@ -21,9 +21,11 @@ import { Button, Chip, IconButton, PressScale, T } from "@/components/ui";
 import { ApiFailure, api, nowWithOffset, requestId, type AnalyzeMealRequest, type MealDraft } from "@/lib/api";
 import type { LogMealRequest, PhotoInput } from "../../../lib/contract";
 import { rejectedForSure, useHoldWhile } from "@/lib/hold";
+import { aiAllowed, consentRoute, readAiConsent } from "@/lib/consent";
 import { keepMealPhoto, prepareForUpload } from "@/lib/photos";
 import { celebrate, photoFiled, refreshToday } from "@/lib/store";
 import { font, radius, space, usePalette } from "@/lib/theme";
+import { leaveToSignIn } from "@/lib/session";
 
 type Phase =
   | { kind: "describe" }
@@ -157,7 +159,7 @@ export default function MealScreen()
   function failAnalyze(error: unknown): void
   {
     if (error instanceof ApiFailure && error.status === 401) {
-      router.replace("/sign-in");
+      void leaveToSignIn();
       return;
     }
     setPhase({
@@ -195,6 +197,14 @@ export default function MealScreen()
     let live = true;
     (async () => {
       try {
+        const decision = await aiAllowed({ pathname: "/meal", uri });
+        if (decision !== "allowed") {
+          if (decision === "denied" && live) {
+            // Declined: the photo stays on the phone and you type the number.
+            router.replace({ pathname: "/meal" });
+          }
+          return;
+        }
         const prepared = await prepareForUpload(uri);
         upload.current = { uri: prepared.uri };
         uploadInput.current = prepared.input;
@@ -231,6 +241,15 @@ export default function MealScreen()
     if (!trimmed) {
       return;
     }
+    const consent = await readAiConsent();
+    if (consent === null) {
+      router.push(consentRoute({ pathname: "/meal", describe: "1" }));
+      return;
+    }
+    if (consent === "denied") {
+      setPhase({ kind: "failed", message: "Reading is off. Turn it on in Settings, or type the number." });
+      return;
+    }
     setPhase({ kind: "reading", step: "looking" });
     await finishAnalyze({ note: trimmed });
   }
@@ -264,7 +283,7 @@ export default function MealScreen()
       setReEstimateError(null);
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       if (mine === estimateSeq.current) {
@@ -351,7 +370,7 @@ export default function MealScreen()
       }
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       if (error instanceof ApiFailure && rejectedForSure(error.status)) {

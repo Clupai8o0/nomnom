@@ -40,8 +40,10 @@ import {
   type TargetOption,
   type TargetOptions,
 } from "@/lib/api";
+import { readAiConsent } from "@/lib/consent";
 import { refreshToday } from "@/lib/store";
 import { font, space, usePalette } from "@/lib/theme";
+import { leaveToSignIn } from "@/lib/session";
 
 const STEPS = 6;
 const SKIP_KEY = "nomnom_onboarding_skipped";
@@ -230,7 +232,7 @@ export default function Onboarding()
         return;
       }
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       setSuggestError(error instanceof Error ? error.message : "Couldn't load a suggestion.");
@@ -338,11 +340,16 @@ export default function Onboarding()
       } else if (nav === "settings") {
         router.replace("/settings");
       } else {
-        router.replace("/");
+        const consent = await readAiConsent();
+        if (consent === null && !edit) {
+          router.replace({ pathname: "/consent", params: { pathname: "/" } });
+        } else {
+          router.replace("/");
+        }
       }
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       setSaveError(error instanceof Error ? error.message : "Couldn't save that.");

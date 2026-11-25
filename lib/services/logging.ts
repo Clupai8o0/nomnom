@@ -3,7 +3,7 @@ import type { Prisma } from "@/lib/generated/prisma/client";
 import type { Actor } from "./types";
 import { loadProgress, rewardFor } from "./progress";
 import { todayFor } from "./time";
-import { ServiceError } from "./errors";
+import { ServiceError, unauthorized } from "./errors";
 
 /** Serialize logging per user so simultaneous taps cannot claim the same XP. */
 export async function withLoggingReward<T>(
@@ -15,7 +15,11 @@ export async function withLoggingReward<T>(
   const { db } = await import("@/lib/db");
   try {
     return await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${actor.userId} FOR UPDATE`;
+      const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "user" WHERE "id" = ${actor.userId} FOR UPDATE`;
+      // The account was deleted while this request was in flight.
+      if (locked.length === 0) {
+        throw unauthorized();
+      }
       const asOf = todayFor(actor);
       const existing = await find(tx);
       const before = await loadProgress(actor, tx, asOf);

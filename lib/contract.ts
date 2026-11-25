@@ -31,11 +31,38 @@ export const ApiErrorCode = z.enum([
   "INVALID_INPUT",
   "CONFLICT",
   "AI_UNAVAILABLE",
+  "FORBIDDEN",
+  "RATE_LIMITED",
 ]);
 export const ApiError = z.object({
   error: z.object({ code: ApiErrorCode, message: z.string() }),
 });
 export type ApiError = z.infer<typeof ApiError>;
+
+// Account, plan and coming-soon features. Keep these independent of server code.
+export const FeatureKey = z.enum(["sync", "mcp", "coach", "voice", "label", "insights"]);
+export type FeatureKey = z.infer<typeof FeatureKey>;
+export const PlanView = z.object({
+  plus: z.boolean(),
+  source: z.enum(["STORE", "COMP", "ADMIN"]).nullable(),
+  expiresAt: z.string().nullable(),
+});
+export const MeView = z.object({
+  user: z.object({ id: z.string(), email: z.string(), name: z.string().nullable(), role: z.enum(["USER", "ADMIN"]) }),
+  plan: PlanView,
+  features: z.array(z.object({
+    key: FeatureKey, title: z.string(), blurb: z.string(), status: z.enum(["plus", "waitlist"]),
+    unlocked: z.boolean(), joined: z.boolean(),
+  })),
+  aiToday: z.object({ used: z.number().int().min(0), limit: z.number().int().nullable() }),
+});
+export type MeView = z.infer<typeof MeView>;
+export const DeleteAccountRequest = z.object({ confirm: z.literal("DELETE") });
+export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequest>;
+export const JoinWaitlistRequest = z.object({ feature: FeatureKey });
+export type JoinWaitlistRequest = z.infer<typeof JoinWaitlistRequest>;
+export const WaitlistView = z.object({ joined: z.array(FeatureKey) });
+export type WaitlistView = z.infer<typeof WaitlistView>;
 
 // ─── meals ──────────────────────────────────────────────────────────────────
 

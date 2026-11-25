@@ -5,6 +5,7 @@ import { readScale, type RawScale } from "./ai";
 import { withLoggingReward } from "./logging";
 import { fromDateColumn, localDateFor, notAhead, toDateColumn } from "./time";
 import type { Actor } from "./types";
+import { withAiUsage } from "./usage";
 
 export function scaleToKg(reading: RawScale): WeightReading
 {
@@ -16,9 +17,10 @@ export function scaleToKg(reading: RawScale): WeightReading
   return { kg: kg > 0 ? kg : null, shownAs: reading.shownAs };
 }
 
-export async function readWeight(_actor: Actor, photo: PhotoInput): Promise<WeightReading>
+export async function readWeight(actor: Actor, photo: PhotoInput): Promise<WeightReading>
 {
-  return scaleToKg(await readScale(PhotoInput.parse(photo)));
+  const input = PhotoInput.parse(photo);
+  return withAiUsage(actor, "SCALE", async () => scaleToKg(await readScale(input)));
 }
 
 export function toWeighIn(row: WeightLog): WeighIn

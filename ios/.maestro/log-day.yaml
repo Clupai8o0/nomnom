@@ -1,0 +1,133 @@
+# A new person's first day on the iPhone app, against a local server with
+# real Claude: sign up, skip setup, allow photo reading, describe a meal and
+# log it, join a waitlist, then delete the account.
+# Server: `pnpm dev -H 0.0.0.0` (ANTHROPIC_API_KEY in .env).
+# App: a simulator build with NOMNOM_API_URL=http://127.0.0.1:3000.
+# The simulator is shared: `queues.py join sim:ios` before running.
+# Run: maestro --device <sim udid> test -e EMAIL=e2e-$(date +%s)@example.com ios/.maestro/log-day.yaml
+appId: com.clupai.nomnom
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "signup-open"
+    timeout: 30000
+- tapOn:
+    id: "signup-open"
+# Show the password first: with the hidden field, iOS's automatic strong
+# password helper takes focus after one scripted keystroke (simulator only).
+- tapOn:
+    id: "signup-show-password"
+- tapOn:
+    id: "signup-email"
+- inputText: ${EMAIL}
+# The keyboard covers the password field, so move on with the return key
+# (email's onSubmit focuses the password), as a person would.
+- pressKey: Enter
+- inputText: "correct-horse-battery"
+- takeScreenshot: ios-01-sign-up
+# Return on the password field creates the account.
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "tour-skip"
+    timeout: 30000
+- tapOn:
+    id: "tour-skip"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-skip"
+    timeout: 15000
+- tapOn:
+    id: "onboarding-skip"
+- extendedWaitUntil:
+    visible:
+      id: "snap-meal"
+    timeout: 30000
+- takeScreenshot: ios-02-home
+- tapOn:
+    id: "snap-meal"
+# On iPhone the consent screen comes before the camera.
+- extendedWaitUntil:
+    visible:
+      id: "consent-allow"
+    timeout: 15000
+- takeScreenshot: ios-03-consent
+- tapOn:
+    id: "consent-allow"
+# The simulator has no camera, so the snap screen offers typing instead.
+- extendedWaitUntil:
+    visible:
+      id: "nocam-describe"
+    timeout: 15000
+- tapOn:
+    id: "nocam-describe"
+- extendedWaitUntil:
+    visible:
+      id: "meal-note"
+    timeout: 15000
+- tapOn:
+    id: "meal-note"
+- inputText: "two eggs on toast and a flat white"
+- tapOn:
+    id: "meal-describe-go"
+- extendedWaitUntil:
+    visible:
+      id: "meal-log"
+    timeout: 60000
+- takeScreenshot: ios-04-draft
+- tapOn:
+    id: "meal-log"
+- extendedWaitUntil:
+    visible:
+      id: "snap-meal"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "home-coming-soon"
+- takeScreenshot: ios-05-logged
+- tapOn:
+    id: "home-coming-soon"
+- extendedWaitUntil:
+    visible:
+      id: "soon-join-coach"
+    timeout: 15000
+- tapOn:
+    id: "soon-join-coach"
+- extendedWaitUntil:
+    visible:
+      id: "soon-joined-coach"
+    timeout: 15000
+- takeScreenshot: ios-06-waitlist
+- tapOn:
+    id: "soon-back"
+- extendedWaitUntil:
+    visible:
+      id: "snap-meal"
+    timeout: 15000
+# Home is still scrolled down to the teaser; settings sits at the top.
+- scrollUntilVisible:
+    direction: UP
+    element:
+      id: "open-settings"
+- tapOn:
+    id: "open-settings"
+- scrollUntilVisible:
+    element:
+      id: "delete-account"
+- takeScreenshot: ios-07-settings
+- tapOn:
+    id: "delete-account"
+- tapOn:
+    id: "delete-confirm"
+- inputText: "DELETE"
+- takeScreenshot: ios-08-delete
+- tapOn:
+    id: "delete-submit"
+- extendedWaitUntil:
+    visible:
+      id: "signup-open"
+    timeout: 30000
+- takeScreenshot: ios-09-deleted

@@ -7,7 +7,8 @@ import Svg, { Circle, Defs, G, Mask, Path, Rect } from "react-native-svg";
 
 export type IconName =
   | "camera" | "scale" | "settings" | "close" | "check" | "images"
-  | "plus" | "minus" | "back" | "trash" | "flash" | "flashOff";
+  | "plus" | "minus" | "back" | "trash" | "flash" | "flashOff"
+  | "chev" | "coach" | "voice" | "label" | "pattern" | "sync" | "plug" | "sparkle";
 
 export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color: string })
 {
@@ -58,8 +59,75 @@ export function Icon({ name, size = 24, color }: { name: IconName; size?: number
           <Path d="M5 7h14M10 7V5.5h4V7M7 7l.8 11.2A2 2 0 0 0 9.8 20h4.4a2 2 0 0 0 2-1.8L17 7" {...stroke} />
         </>
       )}
+      {name === "chev" && <Path d="M9 6.5l6 6-6 6" {...stroke} />}
+      {name === "coach" && (
+        <>
+          <Path d="M4 17l5-5 4 3 7-8" {...stroke} />
+          <Circle cx={20} cy={7} r={1.6} fill={color} stroke="none" />
+        </>
+      )}
+      {name === "voice" && (
+        <>
+          <Rect x={9} y={3} width={6} height={11} rx={3} {...stroke} />
+          <Path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" {...stroke} />
+        </>
+      )}
+      {name === "label" && (
+        <>
+          <Rect x={5} y={3} width={14} height={18} rx={3} {...stroke} />
+          <Path d="M8.5 8h7M8.5 12h7M8.5 16h4" {...stroke} />
+        </>
+      )}
+      {name === "pattern" && (
+        <>
+          <Circle cx={6} cy={16} r={2.2} fill={color} stroke="none" />
+          <Circle cx={12} cy={9} r={2.2} fill={color} stroke="none" />
+          <Circle cx={18} cy={13} r={2.2} fill={color} stroke="none" />
+          <Path d="M6 16l6-7 6 4" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </>
+      )}
+      {name === "sync" && (
+        <>
+          <Path d="M19 8a7.5 7.5 0 0 0-13.2-1.8M5 16a7.5 7.5 0 0 0 13.2 1.8" {...stroke} />
+          <Path d="M19 3.5V8h-4.5M5 20.5V16h4.5" {...stroke} />
+        </>
+      )}
+      {name === "plug" && (
+        <Path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4" {...stroke} />
+      )}
+      {name === "sparkle" && (
+        <>
+          <Circle cx={12} cy={12} r={2.2} fill={color} stroke="none" />
+          <Path d="M12 4v3M12 17v3M4 12h3M17 12h3" {...stroke} />
+        </>
+      )}
     </Svg>
   );
+}
+
+export type FeatureKey = "coach" | "voice" | "label" | "insights" | "sync" | "mcp" | string;
+
+export function featureIcon(key: FeatureKey): IconName
+{
+  if (key === "coach") {
+    return "coach";
+  }
+  if (key === "voice") {
+    return "voice";
+  }
+  if (key === "label") {
+    return "label";
+  }
+  if (key === "insights") {
+    return "pattern";
+  }
+  if (key === "sync") {
+    return "sync";
+  }
+  if (key === "mcp") {
+    return "plug";
+  }
+  return "sparkle";
 }
 
 /** The nomnom mark in one colour: the app icon's viewfinder and bitten lemon. */

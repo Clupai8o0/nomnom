@@ -6,6 +6,7 @@ import { invalid, notFound } from "./errors";
 import { withLoggingReward } from "./logging";
 import { fromDateColumn, localDateFor, notAhead, toDateColumn } from "./time";
 import type { Actor } from "./types";
+import { withAiUsage } from "./usage";
 
 function integer(value: number, min: number, max: number): number
 {
@@ -42,11 +43,12 @@ export function normalizeMealDraft(raw: RawMeal): MealDraft
   };
 }
 
-export async function analyzeMeal(_actor: Actor, input: AnalyzeMealRequest): Promise<MealDraft>
+export async function analyzeMeal(actor: Actor, input: AnalyzeMealRequest): Promise<MealDraft>
 {
   const req = AnalyzeMealRequest.parse(input);
   const photo = "imageBase64" in req ? { imageBase64: req.imageBase64, mediaType: req.mediaType } : undefined;
-  return normalizeMealDraft(await estimateMeal({ photo, note: req.note }));
+  return withAiUsage(actor, photo ? "MEAL_PHOTO" : "MEAL_TEXT", async () =>
+    normalizeMealDraft(await estimateMeal({ photo, note: req.note })));
 }
 
 export function mealKcal(draft: MealDraft, choices: number[], override: number | null): number

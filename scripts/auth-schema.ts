@@ -19,6 +19,7 @@ type Field = {
   unique?: boolean;
   index?: boolean;
   defaultValue?: unknown;
+  bigint?: boolean;
   references?: { model: string; field: string; onDelete?: string };
 };
 
@@ -70,7 +71,7 @@ async function main()
     const indexes: string[] = [];
 
     for (const [name, field] of Object.entries(def.fields)) {
-      const type = PRISMA_TYPE[field.type];
+      const type = field.bigint ? "BigInt" : PRISMA_TYPE[field.type];
       const list = type.endsWith("[]");
       const attrs: string[] = [];
       if (list) {

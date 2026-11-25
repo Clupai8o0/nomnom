@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A1000000000000000000G001 /* nomnomShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1000000000000000000A003 /* nomnomShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1000000000000000000G010 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000G012 /* RevenueCat */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -53,6 +54,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1000000000000000000G010 /* RevenueCat in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -110,6 +112,7 @@
 			);
 			name = nomnom;
 			packageProductDependencies = (
+				A1000000000000000000G012 /* RevenueCat */,
 			);
 			productName = nomnom;
 			productReference = A1000000000000000000A001 /* nomnom.app */;
@@ -167,6 +170,9 @@
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A1000000000000000000D002 /* Products */;
 			projectDirPath = "";
+			packageReferences = (
+				A1000000000000000000G011 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
+			);
 			projectRoot = "";
 			targets = (
 				A1000000000000000000E001 /* nomnom */,
@@ -286,6 +292,7 @@
 				);
 				MARKETING_VERSION = 2.0.0;
 				NOMNOM_API_URL = "https:/$()/nomnom.clupai.com";
+				NOMNOM_RC_KEY = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.clupai.nomnom;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -320,6 +327,7 @@
 				);
 				MARKETING_VERSION = 2.0.0;
 				NOMNOM_API_URL = "https:/$()/nomnom.clupai.com";
+				NOMNOM_RC_KEY = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.clupai.nomnom;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -410,6 +418,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A1000000000000000000G011 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A1000000000000000000G012 /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000G011 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A1000000000000000000E000 /* Project object */;
 }

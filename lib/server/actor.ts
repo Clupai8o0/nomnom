@@ -30,8 +30,5 @@ export async function resolveActor(req: Request): Promise<Actor>
       return syncTimezone(toActor(user), req.headers.get("X-Timezone"));
     }
   }
-  if (process.env.NODE_ENV !== "production" && process.env.NOMNOM_DEV_ACTOR === "1") {
-    return syncTimezone(await actorForEmail(), req.headers.get("X-Timezone"));
-  }
   throw new ServiceError("UNAUTHORIZED", "Not signed in.");
 }

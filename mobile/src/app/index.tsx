@@ -15,9 +15,12 @@ import { RewardMoment } from "@/components/RewardMoment";
 import { Icon } from "@/components/Icon";
 import { Button, Card, IconButton, PressScale, T, XpPill } from "@/components/ui";
 import { ApiFailure, api, type TodayView } from "@/lib/api";
-import { onboardingCheckDone, onboardingCheckDue, refreshToday, sameSession, useAppState } from "@/lib/store";
+import { FeatureGlyph } from "@/components/FeatureGlyph";
+import { waitlistFeatures } from "@/lib/launch";
+import { onboardingCheckDone, onboardingCheckDue, refreshMe, refreshToday, sameSession, useAppState } from "@/lib/store";
 import { lift, radius, space, usePalette } from "@/lib/theme";
 import { nextMealXp, nextWeighXp } from "@/lib/xp";
+import { leaveToSignIn } from "@/lib/session";
 
 /** The day turns over at 4am (see lib/services/time.ts); refresh just after. */
 const ROLLOVER_HOUR = 4;
@@ -111,6 +114,45 @@ function WeighRow({ today }: { today: TodayView | null })
   );
 }
 
+function ComingTeaser()
+{
+  const p = usePalette();
+  const { me, meFailed } = useAppState();
+  if (meFailed || !me) {
+    return null;
+  }
+  const list = waitlistFeatures(me).filter((f) => !f.joined);
+  if (list.length === 0) {
+    return null;
+  }
+  const show = list.slice(0, 3);
+  const titles = list.map((f) => f.title).join(", ");
+  return (
+    <PressScale
+      onPress={() => router.push("/soon")}
+      accessibilityLabel="Coming to nomnom"
+      testID="home-soon-teaser"
+      style={[styles.teaser, { backgroundColor: p.surface }, lift(p, 1)]}
+    >
+      <View style={styles.teaserGlyphs}>
+        {show.map((f, index) => (
+          <View
+            key={f.key}
+            style={[styles.teaserGlyph, { marginLeft: index === 0 ? 0 : -8, borderColor: p.surface }]}
+          >
+            <FeatureGlyph featureKey={f.key} size={36} />
+          </View>
+        ))}
+      </View>
+      <View style={{ flex: 1, gap: space(0.5) }}>
+        <T variant="label">Coming to nomnom</T>
+        <T variant="small" muted numberOfLines={2}>{titles}</T>
+      </View>
+      <Icon name="chev" size={20} color={p.inkMuted} />
+    </PressScale>
+  );
+}
+
 /** Today's meals, headed by what they add up to. The list is the receipt for the number. */
 function Meals({ today, photoVersion }: { today: TodayView; photoVersion: number })
 {
@@ -161,6 +203,7 @@ function Meals({ today, photoVersion }: { today: TodayView; photoVersion: number
           ))
         )}
       </View>
+      <ComingTeaser />
     </View>
   );
 }
@@ -176,7 +219,7 @@ export default function Home()
   const navigation = useNavigation();
   const load = useCallback(async () => {
     try {
-      await refreshToday();
+      await Promise.all([refreshToday(), refreshMe().catch(() => undefined)]);
       setFailure(null);
       const token = onboardingCheckDue();
       if (token !== null && onboardingChecking !== token) {
@@ -209,7 +252,7 @@ export default function Home()
       }
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       setFailure(error instanceof Error ? error.message : "Something went wrong.");
@@ -322,6 +365,17 @@ const styles = StyleSheet.create({
     gap: space(3),
     paddingHorizontal: space(6),
   },
+  teaser: {
+    marginTop: space(3),
+    borderRadius: radius.card,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space(3.5),
+    padding: space(5),
+    minHeight: 84,
+  },
+  teaserGlyphs: { flexDirection: "row", alignItems: "center" },
+  teaserGlyph: { borderWidth: 3, borderRadius: 11, overflow: "hidden" },
   weighText: {
     flex: 1,
     flexDirection: "row",

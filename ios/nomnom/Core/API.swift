@@ -118,6 +118,12 @@ enum API
     static func profile() async throws(ApiFailure) -> ProfileView { try await call("GET", "/profile") }
     static func saveProfile(_ req: SaveProfileRequest) async throws(ApiFailure) -> ProfileView { try await call("PUT", "/profile", req) }
     static func suggest(_ about: AboutYou) async throws(ApiFailure) -> TargetOptions { try await call("POST", "/profile/suggest", about) }
+    static func me() async throws(ApiFailure) -> MeView { try await call("GET", "/me") }
+    static func deleteAccount() async throws(ApiFailure) { let _: OkResponse = try await call("DELETE", "/account", DeleteAccountRequest(confirm: "DELETE")) }
+    static func waitlist() async throws(ApiFailure) -> WaitlistView { try await call("GET", "/waitlist") }
+    static func joinWaitlist(_ feature: String) async throws(ApiFailure) -> WaitlistView {
+        try await call("POST", "/waitlist", JoinWaitlistRequest(feature: feature))
+    }
 
     /// Unique enough to make a retried tap log once.
     static func requestId() -> String

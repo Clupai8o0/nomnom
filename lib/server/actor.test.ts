@@ -12,7 +12,6 @@ const user = { id: "test", timezone: "Australia/Melbourne", dayRolloverHour: 4 }
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("NODE_ENV", "test");
-  vi.stubEnv("NOMNOM_DEV_ACTOR", "0");
   getSession.mockResolvedValue({ user: { id: user.id } });
   findUnique.mockResolvedValue(user);
   update.mockResolvedValue({ ...user, timezone: "Asia/Kathmandu" });
@@ -20,15 +19,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("device timezone sync", () => {
-  it.each(["session", "dev actor"])("updates and returns the timezone for the %s path", async (path) => {
-    if (path === "dev actor") {
-      getSession.mockResolvedValue(null);
-      vi.stubEnv("NOMNOM_DEV_ACTOR", "1");
-      vi.stubEnv("NOMNOM_USER_EMAIL", "test@example.com");
-    }
+  it("updates and returns the timezone for the signed-in user", async () => {
     const actor = await resolveActor(new Request("http://localhost", { headers: { "X-Timezone": "Asia/Kathmandu" } }));
     expect(update).toHaveBeenCalledExactlyOnceWith({ where: { id: user.id }, data: { timezone: "Asia/Kathmandu" } });
     expect(actor).toEqual({ userId: user.id, timezone: "Asia/Kathmandu", dayRolloverHour: 4 });
+  });
+
+  it("requires a real session outside production too", async () => {
+    getSession.mockResolvedValue(null);
+    await expect(resolveActor(new Request("http://localhost"))).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(findUnique).not.toHaveBeenCalled();
   });
 
   it.each([null, "Not/AZone", user.timezone])("keeps the current timezone without writing for %s", async (timezone) => {

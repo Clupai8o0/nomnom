@@ -1,3 +1,83 @@
+# Launch prep handoff (26 Nov 2026)
+
+Branch `mc/remove-fake-data-release-prep-3967c6` (off ab9222f9, which is 9 v2
+commits ahead of `main`; main is still v1). Worktree
+`~/Documents/projects/nomnom-worktrees/mc-i-want-you-to-look-through-nomnom-remove-3967c6`.
+**Nothing committed.** New files are `git add -N`. A push to main deploys production.
+
+## Done
+- Fake paths gone: fake AI, dev actor, iOS devSignedIn, exp:// origins, fixture users.
+  Local runs need a real `ANTHROPIC_API_KEY` and a real sign-up.
+- Launch features: open sign-up (email, Google, Apple), AI consent in both apps,
+  AI cap (60 per rolling 24 h, admins exempt), account deletion, Plus via
+  RevenueCat (webhook + REST reconcile), admin at `/admin` (users, free Plus
+  grants, roles, waitlist CSV), waitlist "Coming soon" screens in both apps,
+  /health, /version, env check, CI, Dependabot, privacy/support pages.
+  Spec `docs/launch/contract.md`, roadmap `docs/launch/roadmap.md`, screens
+  `design/launch-screens.html`.
+- Tests: 285 server tests pass; typecheck and lint clean (server and `mobile/`);
+  iOS builds.
+- End to end with real Claude, sign-up to account deletion:
+  - Android release APK on emulator-5554: `mobile/.maestro/log-day.yaml` passes.
+  - iPhone simulator: `ios/.maestro/log-day.yaml` passes. It taps "Show" before
+    typing the password: with the hidden field, iOS's automatic strong-password
+    helper takes focus after one scripted keystroke (simulator test quirk).
+  - Admin (headless Playwright, `/tmp/nn-admin-e2e/run.py`, not kept): non-admin
+    gets the gate and a 403 on CSV; admin grants and takes back free Plus; CSV
+    has no-store and nosniff.
+- Reviews: per area by Codex, Gemini Neon, Grok and Opus; all fixed except the
+  items below. Final whole-branch Codex (high) review: 3 findings, all fixed
+  (iOS RevenueCat identity race, Expo consent swap, stale /me after a join).
+  Opus review of the billing rework: per-user billing locks, RevenueCat key
+  optional at boot, only `entitlements.plus` validated; all fixed.
+  Final Gemini Neon review: 8 findings, all fixed. Includes: iOS Plus row hidden
+  when purchases are off; "Not now, I'll type numbers" goes to typing, not the
+  camera; native Manage Subscriptions sheet; Expo sign-out, deletion and every
+  401 go through `mobile/src/lib/session.ts` (clears the stack and the old
+  user's cache); `/admin/sign-in` has "Continue with Google" (an owner whose
+  admin comes from `NOMNOM_ADMIN_EMAILS` may have no password).
+  Codex re-checked every Neon fix: OK, after one more (a 401 from `/me` now
+  signs out too, via `whenUnauthorized` in `mobile/src/lib/store.ts`).
+  Android flow re-run after these changes on a fresh release APK: passes, and
+  Back from sign-in after deletion leaves the app. The test `mobile/android`
+  (cleartext on, for local http) was deleted after; re-prebuild to test again.
+  The `android-lite` emulator image is missing on this Mac (guardrail g150);
+  use `stacks.py up android`.
+- Admin Google sign-in is checked by typecheck and the error render only:
+  Google OAuth isn't set up locally. In Google's console the web client needs
+  the redirect URI `https://nomnom.clupai.com/api/auth/callback/google`.
+- DeepSeek did not run: account balance too low.
+
+## Left, in order
+1. Owner decisions: price; put Plus on sale only once Sync works (Apple 2.1);
+   email verification and password reset (needs a mail provider); Apple token
+   revocation on account deletion (not done).
+2. Vercel env: `REVENUECAT_WEBHOOK_SECRET`, `REVENUECAT_API_KEY`,
+   `NOMNOM_ADMIN_EMAILS`. Without the API key only the webhook fails (503).
+3. Commit, then merge this branch into main to deploy v2. Run the launch
+   migration on Neon with `pnpm db:deploy` (via `DIRECT_URL`) and check
+   `pnpm db:diff` is empty.
+4. Store work, in the owner's checklist: RevenueCat products, Play closed test
+   (12 testers for 14 days), Data safety, Health apps declaration, App Privacy
+   labels, a demo account for App Review.
+5. Sentry or other error tracking is not added. Migrations still run in the
+   production build.
+
+## Notes
+- Sandbox purchases grant Plus (spec), so TestFlight and Play licence testers
+  get Plus in production.
+- Low-risk leftovers from Opus: an unverified password user who links Google
+  via `/link-social` is signed out everywhere (no app calls it); a squatter's
+  in-flight request could revoke the owner's new session once.
+- Helper worktrees lb-* were removed; their last diffs are in
+  `/tmp/nn-briefs/lb-patches/` (temporary). Branch `lb/ios` (WIP commit
+  fc410fc8) is kept and can be deleted.
+- Local DB `nomnom_v2_dev` has the launch migration and the AiCall index;
+  `rate_limit` blocks repeat sign-ups in tests: `DELETE FROM rate_limit`.
+- Guardrails: g82 (no bare git stash), g85 (no pkill by pattern), g141 (queue
+  before the owner's phone), g145/g146 (sim:ios queue, Maestro asserts),
+  g107 (prepend this file).
+
 # iOS (SwiftUI) handoff (18 Nov 2026)
 
 Branch `ios-swift` (off 07bf0084), worktree

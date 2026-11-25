@@ -25,6 +25,9 @@ enum Route: Hashable
     case edit(mealId: String)
     case settings
     case onboarding(editing: Bool)
+    case plus
+    case soon
+    case consent(ConsentAfter)
 
     /// The camera flow fades in over the stack instead of sliding, like the
     /// Expo app (snap is a full-screen modal; meal and weigh fade).
@@ -33,7 +36,7 @@ enum Route: Hashable
         switch self {
         case .snap, .meal, .weigh:
             return true
-        case .edit, .settings, .onboarding:
+        case .edit, .settings, .onboarding, .plus, .soon, .consent:
             return false
         }
     }
@@ -47,17 +50,7 @@ final class Router
     var path: [Route] = []
     /// The one fading screen on top of the stack (snap, meal or weigh), if any.
     var cover: Route?
-    var signedIn: Bool = Session.hasCookie || Router.devSignedIn
-
-    /// Debug builds only: launch with `-nomnomDevSignedIn YES` to skip sign-in
-    /// against a local server started with NOMNOM_DEV_ACTOR=1.
-    private static var devSignedIn: Bool {
-        #if DEBUG
-        UserDefaults.standard.bool(forKey: "nomnomDevSignedIn")
-        #else
-        false
-        #endif
-    }
+    var signedIn: Bool = Session.hasCookie
     /// True while a screen is saving: the swipe-back gesture is off, so a save
     /// that ends after you left can't navigate from the wrong screen.
     var holding: Bool = false
@@ -108,10 +101,119 @@ final class Router
     func toSignIn()
     {
         Session.forget()
+        PurchasesService.logOut()
         holding = false
         cover = nil
         path.removeAll()
         signedIn = false
+    }
+
+    /// Ask for AI consent first when this device hasn't answered yet.
+    func openSnap(_ mode: SnapMode)
+    {
+        if AiConsent.needsPrompt {
+            push(.consent(.snap(mode)))
+        } else {
+            push(.snap(mode))
+        }
+    }
+
+    func openMeal(_ source: MealSource)
+    {
+        if AiConsent.needsPrompt {
+            switch source {
+            case .photo(let url):
+                push(.consent(.mealPhoto(url)))
+            case .describe:
+                push(.consent(.mealDescribe))
+            }
+            return
+        }
+        push(.meal(source))
+    }
+
+    func openWeigh(photo: URL?)
+    {
+        if photo != nil, AiConsent.needsPrompt {
+            push(.consent(.weighPhoto(photo!)))
+            return
+        }
+        if photo != nil, AiConsent.value != true {
+            push(.weigh(photo: nil))
+            return
+        }
+        push(.weigh(photo: photo))
+    }
+
+    func replaceMeal(_ source: MealSource)
+    {
+        if AiConsent.needsPrompt {
+            switch source {
+            case .photo(let url):
+                replace(.consent(.mealPhoto(url)))
+            case .describe:
+                replace(.consent(.mealDescribe))
+            }
+            return
+        }
+        replace(.meal(source))
+    }
+
+    func replaceWeigh(photo: URL?)
+    {
+        if photo != nil, AiConsent.needsPrompt {
+            replace(.consent(.weighPhoto(photo!)))
+            return
+        }
+        if photo != nil, AiConsent.value != true {
+            replace(.weigh(photo: nil))
+            return
+        }
+        replace(.weigh(photo: photo))
+    }
+
+    /// Continue after the user answered the consent prompt.
+    func continueAfterConsent(_ after: ConsentAfter)
+    {
+        if case .consent = path.last {
+            path.removeLast()
+        }
+        switch after {
+        case .home:
+            break
+        case .snap(let mode):
+            // "Not now, I'll type numbers" means typing, so skip the camera this once.
+            if AiConsent.value == false {
+                switch mode {
+                case .meal:
+                    push(.meal(.describe))
+                case .scale:
+                    push(.weigh(photo: nil))
+                }
+            } else {
+                push(.snap(mode))
+            }
+        case .mealPhoto(let url):
+            if cover != nil {
+                replace(.meal(.photo(url)))
+            } else {
+                push(.meal(.photo(url)))
+            }
+        case .mealDescribe:
+            if cover != nil {
+                replace(.meal(.describe))
+            } else {
+                push(.meal(.describe))
+            }
+        case .weighPhoto(let url):
+            if cover != nil {
+                replace(.weigh(photo: url))
+            } else {
+                push(.weigh(photo: url))
+            }
+        case .settingsOnly:
+            break
+        }
     }
 
     func didSignIn()

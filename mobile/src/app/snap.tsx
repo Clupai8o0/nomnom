@@ -15,6 +15,7 @@ import { PanResponder, Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, IconButton, PressScale, T } from "@/components/ui";
+import { withPhotoConsent } from "@/lib/consent";
 import { useHoldWhile } from "@/lib/hold";
 import { radius, space, usePalette } from "@/lib/theme";
 
@@ -117,7 +118,26 @@ class CameraGestures
 function next(mode: Mode, uri: string | null): void
 {
   const pathname = mode === "scale" ? "/weigh" : "/meal";
-  router.replace(uri ? { pathname, params: { uri } } : { pathname });
+  if (!uri) {
+    router.replace({ pathname });
+    return;
+  }
+  void withPhotoConsent(
+    { pathname, uri },
+    () => router.replace({ pathname, params: { uri } }),
+    () => router.replace({ pathname }),
+    { replace: true },
+  );
+}
+
+function describeInstead(): void
+{
+  void withPhotoConsent(
+    { pathname: "/meal", describe: "1" },
+    () => router.replace({ pathname: "/meal", params: { describe: "1" } }),
+    () => router.replace({ pathname: "/meal" }),
+    { replace: true },
+  );
 }
 
 async function fromLibrary(mode: Mode): Promise<void>
@@ -155,7 +175,7 @@ function NoCamera({ mode, canAsk, onAsk }: { mode: Mode; canAsk: boolean; onAsk:
           <Button
             label="Describe it instead"
             kind="soft"
-            onPress={() => router.replace({ pathname: "/meal", params: { describe: "1" } })}
+            onPress={describeInstead}
             testID="nocam-describe"
           />
         )}
@@ -280,7 +300,7 @@ export default function Snap()
             </PressScale>
           ) : (
             <PressScale
-              onPress={() => router.replace({ pathname: "/meal", params: { describe: "1" } })}
+              onPress={describeInstead}
               accessibilityLabel="Describe it instead"
               style={styles.typeIt}
               testID="snap-describe"

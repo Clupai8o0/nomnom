@@ -6,9 +6,10 @@
  */
 
 import { Directory, File, Paths } from "expo-file-system";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
+import { consentRoute, readAiConsent } from "@/lib/consent";
 import { usePalette } from "@/lib/theme";
 
 /**
@@ -52,12 +53,25 @@ export default function Share()
         router.replace("/");
         return;
       }
-      const meal = { pathname: "/meal", params: { uri: photo } } as const;
-      if (router.canGoBack()) {
-        router.replace(meal);
+      // Home goes underneath on a cold start, so Cancel and Save have somewhere to go back to.
+      const land = (route: Href): void => {
+        if (router.canGoBack()) {
+          router.replace(route);
+        } else {
+          router.replace("/");
+          router.push(route);
+        }
+      };
+      const consent = await readAiConsent();
+      if (!live) {
+        return;
+      }
+      if (consent === null) {
+        land(consentRoute({ pathname: "/meal", uri: photo }));
+      } else if (consent === "allowed") {
+        land({ pathname: "/meal", params: { uri: photo } });
       } else {
-        router.replace("/");
-        router.push(meal);
+        land({ pathname: "/meal" });
       }
     })();
     return () => {

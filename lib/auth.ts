@@ -3,12 +3,11 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { expo } from "@better-auth/expo";
 import { authDb } from "@/lib/auth-db";
 import { baseUrl } from "@/lib/site";
+import { guardPasswordChange, securePasswordSession, secureProviderAccount, validateProviderUser, verifiedProviderProfile } from "@/lib/services/auth";
 
 /**
- * Google is a second key to the same door. It signs in the account
- * `pnpm db:seed` made (linked by email on first use; the seed marks that email
- * verified) and never makes a new one. Off unless both halves of the client are
- * set, so local dev without a Google project still works.
+ * Google can create accounts or sign in existing users. Off unless both
+ * halves of the client are set, so local dev without Google still works.
  */
 export function googleEnabled(): boolean
 {
@@ -19,9 +18,8 @@ export function googleEnabled(): boolean
 const APPLE_BUNDLE_ID = "com.clupai.nomnom";
 
 /**
- * Apple is a third key, iPhone only, with the same rule as Google: it only
- * finds the seeded account by email, so the person must share their real
- * address (not "Hide My Email") the first time. The app sends Apple's ID token
+ * Apple can create accounts, including Hide My Email private-relay addresses.
+ * The iPhone app sends Apple's ID token
  * straight to `sign-in/social`, which needs no Services ID or secret key; only
  * Apple's web flow would. Needs the paid Apple team, so it stays off until
  * APPLE_SIGN_IN=1.
@@ -35,14 +33,21 @@ export const auth = betterAuth({
   baseURL: baseUrl(),
   secret: process.env.BETTER_AUTH_SECRET,
   database: prismaAdapter(authDb, { provider: "postgresql", transaction: true }),
-  trustedOrigins: [
-    "nomnom://",
-    ...(process.env.NODE_ENV !== "production" ? ["exp://", "exp://**"] : []),
-  ],
+  trustedOrigins: ["nomnom://"],
   emailAndPassword: {
     enabled: true,
-    disableSignUp: true,
     minPasswordLength: 12,
+  },
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google", "apple"],
+      requireLocalEmailVerified: false,
+    },
+  },
+  databaseHooks: {
+    account: { create: { after: secureProviderAccount }, update: { before: guardPasswordChange } },
+    session: { create: { after: securePasswordSession } },
   },
   socialProviders: {
     ...(googleEnabled()
@@ -50,7 +55,7 @@ export const auth = betterAuth({
           google: {
             clientId: process.env.GOOGLE_CLIENT_ID!,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-            disableSignUp: true,
+            mapProfileToUser: verifiedProviderProfile,
             // Phones often hold more than one Google account; without this
             // Google silently picks whichever was used last.
             prompt: "select_account",
@@ -64,20 +69,20 @@ export const auth = betterAuth({
             // bundle ID. No secret: the ID-token path never uses it.
             clientId: APPLE_BUNDLE_ID,
             appBundleIdentifier: APPLE_BUNDLE_ID,
-            disableSignUp: true,
+            mapProfileToUser: verifiedProviderProfile,
           },
         }
       : {}),
   },
-  // The lock behind `disableSignUp`. Better Auth honours that flag on the
-  // redirect flow, but its ID-token path reads it from the wrong place for
-  // Google. The seed writes the one user through Prisma, so refusing every
-  // create through Better Auth costs nothing.
-  databaseHooks: {
-    user: {
-      create: {
-        before: async () => false,
-      },
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/sign-up/email": { window: 3600, max: 5 },
+      "/sign-in/social": { window: 60, max: 10 },
     },
   },
   session: {
@@ -85,6 +90,7 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24,
   },
   user: {
+    validateUserInfo: validateProviderUser,
     additionalFields: {
       timezone: { type: "string", input: false },
       dayRolloverHour: { type: "number", input: false },

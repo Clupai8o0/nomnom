@@ -15,6 +15,7 @@ import { useHoldWhile } from "@/lib/hold";
 import { dropMealPhoto, mealPhotoUri } from "@/lib/photos";
 import { mealChanged, mealRemoved, refreshToday, useAppState } from "@/lib/store";
 import { font, radius, space, usePalette } from "@/lib/theme";
+import { leaveToSignIn } from "@/lib/session";
 
 export default function EditMeal()
 {
@@ -57,7 +58,7 @@ export default function EditMeal()
       }
     } catch (error) {
       if (error instanceof ApiFailure && error.status === 401) {
-        router.replace("/sign-in");
+        void leaveToSignIn();
         return;
       }
       setProblem(error instanceof Error ? error.message : "Couldn't save that.");

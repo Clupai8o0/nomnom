@@ -742,6 +742,9 @@ struct OnboardingView: View
                 router.replace(.settings)
             case .home:
                 router.home()
+                if AiConsent.needsPrompt {
+                    router.push(.consent(.home))
+                }
             }
         } catch let error as ApiFailure {
             if error.isUnauthorized {

@@ -1,3 +1,4 @@
+import SafariServices
 import SwiftUI
 import UIKit
 
@@ -14,12 +15,16 @@ struct SettingsView: View
     @State private var text = ""
     @State private var profileView: ProfileView?
     @State private var saving = false
+    @State private var signingOut = false
     @State private var banner: (text: String, bad: Bool)?
     @State private var floorPrompt: FloorPrompt?
     @State private var profileLoaded = false
     /// Typed text survives a refresh landing underneath it.
     @State private var dirty = false
     @State private var alive = false
+    @State private var showDelete = false
+    @State private var consent: Bool? = AiConsent.value
+    @State private var safari: SafariLink?
 
     private struct FloorPrompt
     {
@@ -63,6 +68,8 @@ struct SettingsView: View
         ScrollView {
             VStack(alignment: .leading, spacing: space(5)) {
                 header
+                accountSection
+                privacySection
                 dailyCaloriesCard
                 if profile != nil {
                     justTrackRow
@@ -70,8 +77,6 @@ struct SettingsView: View
                 lookSection
                 howItWorksSection
                 butterflyRow
-                NButton("Sign out", kind: .ghost) { Task { await signOut() } }
-                    .accessibilityIdentifier("sign-out")
             }
             .padding(.horizontal, space(5))
             .padding(.top, space(3))
@@ -94,6 +99,185 @@ struct SettingsView: View
             if !dirty {
                 text = target.map(String.init) ?? ""
             }
+        }
+        .sheet(isPresented: $showDelete) {
+            DeleteAccountSheet {
+                showDelete = false
+            }
+        }
+        .sheet(item: $safari) { link in
+            SettingsSafari(url: link.url)
+        }
+        .task { _ = try? await store.refreshMe() }
+        // The Keychain isn't observable; re-read when coming back from the consent screen.
+        .onAppear { consent = AiConsent.value }
+    }
+
+    private var accountSection: some View
+    {
+        let me = store.me
+        let waitlist = me?.features.filter { $0.status == "waitlist" } ?? []
+        let joined = waitlist.filter(\.joined).count
+        let total = waitlist.count
+        return VStack(alignment: .leading, spacing: space(3)) {
+            T("Account", .label, muted: true)
+                .padding(.horizontal, space(1))
+            SettingsRows {
+                VStack(alignment: .leading, spacing: space(1)) {
+                    T(me?.user.email ?? "…", .label)
+                    if let provider = signInProviderLabel {
+                        T(provider, .small, muted: true)
+                    }
+                }
+                .padding(.horizontal, space(5))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, space(2))
+                .accessibilityIdentifier("account-email")
+                if PurchasesService.isEnabled || me?.plan.plus == true {
+                    SettingsRowButton(testId: "account-plus", action: {
+                        router.push(.plus)
+                    }) {
+                        HStack(spacing: space(3)) {
+                            FeatureGlyph.sync.image(22)
+                                .foregroundStyle(p.accent)
+                                .frame(width: 40, height: 40)
+                                .background(p.accentSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            VStack(alignment: .leading, spacing: space(1)) {
+                                T("nomnom Plus", .label)
+                                T(plusSubtitle(me), .small, muted: true)
+                            }
+                            Spacer(minLength: 0)
+                            if me?.plan.plus == true {
+                                Text("On")
+                                    .font(.nunito(13, weight: .bold))
+                                    .foregroundStyle(p.accent)
+                                    .padding(.horizontal, space(3))
+                                    .padding(.vertical, 5)
+                                    .background(p.accentSoft, in: RoundedRectangle(cornerRadius: Radius.tag, style: .continuous))
+                            }
+                        }
+                    }
+                }
+                SettingsRowButton(testId: "account-soon", action: {
+                    router.push(.soon)
+                }) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: space(1)) {
+                            T("Coming soon", .label)
+                            T(total == 0 ? "Nothing yet" : "On \(joined) of \(total) lists", .small, muted: true, numeric: true)
+                        }
+                        Spacer(minLength: 0)
+                        ChevGlyph.image(20).foregroundStyle(p.inkMuted)
+                    }
+                }
+            }
+            SettingsRows {
+                SettingsRowButton(testId: "sign-out", action: {
+                    Task { await signOut() }
+                }) {
+                    T("Sign out", .label)
+                }
+                .disabled(signingOut)
+                SettingsRowButton(testId: "delete-account", action: {
+                    showDelete = true
+                }) {
+                    T("Delete account", .label, color: p.danger)
+                }
+            }
+        }
+    }
+
+    private var privacySection: some View
+    {
+        VStack(alignment: .leading, spacing: space(3)) {
+            T("Privacy", .label, muted: true)
+                .padding(.horizontal, space(1))
+            SettingsRows {
+                SettingsRowButton(testId: "account-consent", action: toggleConsent) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: space(1)) {
+                            T("Photos go to Claude", .label)
+                            T(consent == true ? "Allowed" : consent == false ? "Off" : "Not set", .small, muted: true)
+                        }
+                        Spacer(minLength: 0)
+                        ChevGlyph.image(20).foregroundStyle(p.inkMuted)
+                    }
+                }
+                SettingsRowButton(testId: "account-privacy", action: {
+                    safari = SafariLink(url: URL(string: "https://nomnom.clupai.com/privacy")!)
+                }) {
+                    HStack {
+                        T("Privacy policy", .label)
+                        Spacer(minLength: 0)
+                        ChevGlyph.image(20).foregroundStyle(p.inkMuted)
+                    }
+                }
+                SettingsRowButton(testId: "account-support", action: {
+                    safari = SafariLink(url: URL(string: "https://nomnom.clupai.com/support")!)
+                }) {
+                    HStack {
+                        T("Help and support", .label)
+                        Spacer(minLength: 0)
+                        ChevGlyph.image(20).foregroundStyle(p.inkMuted)
+                    }
+                }
+            }
+        }
+    }
+
+    private var signInProviderLabel: String?
+    {
+        switch Keychain.get(StoreKey.signInProvider) {
+        case "apple":
+            return "Signed in with Apple"
+        case "google":
+            return "Signed in with Google"
+        case "email":
+            return "Signed in with email"
+        default:
+            return nil
+        }
+    }
+
+    private func plusSubtitle(_ me: MeView?) -> String
+    {
+        guard let me else {
+            return "Get Plus"
+        }
+        if !me.plan.plus {
+            return "Get Plus"
+        }
+        switch me.plan.source {
+        case .COMP:
+            return "Free from the nomnom team"
+        case .ADMIN:
+            return "On (admin)"
+        case .STORE:
+            if let line = planDateLine(me.plan.expiresAt, renewing: true) {
+                return line
+            }
+            return "On"
+        case .none:
+            return "Get Plus"
+        }
+    }
+
+    private func planDateLine(_ iso: String?, renewing: Bool) -> String?
+    {
+        guard let iso, let date = API.date(from: iso) else {
+            return nil
+        }
+        let text = date.formatted(.dateTime.day().month(.abbreviated))
+        return renewing ? "Renews \(text)" : "Ends \(text)"
+    }
+
+    private func toggleConsent()
+    {
+        if AiConsent.value == true {
+            AiConsent.set(false)
+            consent = false
+        } else {
+            router.push(.consent(.settingsOnly))
         }
     }
 
@@ -456,6 +640,11 @@ struct SettingsView: View
 
     private func signOut() async
     {
+        guard !signingOut else {
+            return
+        }
+        signingOut = true
+        defer { signingOut = false }
         await Session.signOut()
         store.signedOut()
         router.toSignIn()
@@ -522,3 +711,149 @@ private struct SettingsFlowLayout: Layout
         return rows
     }
 }
+
+private struct SettingsRows<Content: View>: View
+{
+    @Environment(\.palette) private var p
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content
+        }
+        .padding(.vertical, space(1))
+        .background(p.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .lift(p, 1)
+    }
+}
+
+private struct SettingsRowButton<Label: View>: View
+{
+    let testId: String
+    let action: () -> Void
+    @ViewBuilder var label: Label
+
+    var body: some View {
+        PressScale(action: action) {
+            HStack(spacing: space(3)) {
+                label
+            }
+            .padding(.horizontal, space(5))
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        }
+        .accessibilityIdentifier(testId)
+    }
+}
+
+private struct DeleteAccountSheet: View
+{
+    @Environment(\.palette) private var p
+    @Environment(Router.self) private var router
+    @Environment(AppStore.self) private var store
+
+    let onClose: () -> Void
+
+    @State private var confirm = ""
+    @State private var busy = false
+    @State private var problem: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: space(4)) {
+                Capsule()
+                    .fill(p.sunk)
+                    .frame(width: 40, height: 5)
+                    .padding(.top, space(2))
+                T("Delete your account?", .display)
+                VStack(alignment: .leading, spacing: space(2)) {
+                    goneLine("Every meal, weigh-in and target")
+                    goneLine("Your streak and level")
+                    goneLine("Waitlist spots")
+                }
+                T(
+                    "This can't be undone. A Plus subscription keeps billing until you cancel it in your App Store or Google Play account.",
+                    .small,
+                    muted: true
+                )
+                VStack(alignment: .leading, spacing: space(2)) {
+                    T("Type DELETE to confirm", .label)
+                    TextField("", text: $confirm)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .modifier(InputStyle())
+                        .accessibilityLabel("Type DELETE to confirm")
+                        .accessibilityIdentifier("delete-confirm")
+                }
+                if let problem {
+                    T(problem, .small, color: p.danger)
+                }
+                NButton("Delete for good", kind: .danger, loading: busy, disabled: confirm != "DELETE") {
+                    Task { await deleteNow() }
+                }
+                .accessibilityIdentifier("delete-submit")
+                NButton("Keep my account", kind: .ghost, disabled: busy) { onClose() }
+                    .accessibilityIdentifier("delete-cancel")
+            }
+            .padding(.horizontal, space(5))
+            .padding(.bottom, space(6))
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(p.ground.ignoresSafeArea())
+        .presentationDetents([.large])
+        // Once the delete is sent it finishes here; no swiping away mid-request.
+        .interactiveDismissDisabled(busy)
+    }
+
+    private func goneLine(_ text: String) -> some View
+    {
+        HStack(spacing: space(2)) {
+            Icon.close.image(20).foregroundStyle(p.danger)
+            T(text, .body)
+        }
+    }
+
+    private func deleteNow() async
+    {
+        guard confirm == "DELETE", !busy else {
+            return
+        }
+        busy = true
+        problem = nil
+        defer { busy = false }
+        do {
+            try await API.deleteAccount()
+            await Session.signOut()
+            store.signedOut()
+            router.toSignIn()
+            onClose()
+        } catch let error as ApiFailure {
+            if error.isUnauthorized {
+                router.toSignIn()
+                onClose()
+                return
+            }
+            problem = error.message
+        } catch {
+            problem = "Couldn't delete your account. Try again."
+        }
+    }
+}
+
+private struct SafariLink: Identifiable
+{
+    let url: URL
+    var id: String { url.absoluteString }
+}
+
+private struct SettingsSafari: UIViewControllerRepresentable
+{
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController
+    {
+        SFSafariViewController(url: url)
+    }
+
+    func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
+}
+

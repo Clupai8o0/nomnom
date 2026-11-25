@@ -28,16 +28,30 @@ call one service. `lib/contract.ts` is the fixed wire contract shared with
   from counts; one blank day is forgiven, two break the streak. Deletes remove XP.
 - Logging transactions lock the user row so concurrent taps cannot double-award XP.
   Keep before/after progress and the write in that transaction.
-- Photos are never stored. Only `lib/services/ai.ts` calls Claude. Fake AI and
-  the dev actor require `=1` and are ignored in production.
-- **Google sign-in never creates an account.** `disableSignUp` covers the
-  redirect flow; the `databaseHooks` user-create guard in `lib/auth.ts` covers
-  the ID-token path, which ignores that flag for Google. It links to the seeded
-  user by email, which works because the seed sets `emailVerified: true`.
-  Both apps use the redirect flow through `expo-authorization-proxy`.
-  Apple follows the same rule, iPhone only: the native app sends Apple's ID
-  token, so there is no Services ID or secret. `APPLE_SIGN_IN=1` on the server
+- Photos are never stored. Only `lib/services/ai.ts` calls Claude. There is no
+  fake AI and no dev actor any more: local runs use a real `ANTHROPIC_API_KEY`
+  and a real sign-in. Each user gets `NOMNOM_AI_DAILY_LIMIT` reads (default 60)
+  in any rolling 24 hours; admins are exempt.
+- **Anyone can make an account**: email and password, Google, or Apple (iPhone).
+  Email sign-ups are not verified (no mail is sent), so an email address alone
+  proves nothing: admin-by-email (`NOMNOM_ADMIN_EMAILS`) needs `emailVerified`,
+  and when Google or Apple signs in to an unverified account with the same
+  email, the provider has proven it, so the password and old sessions are
+  dropped (`lib/auth.ts`). Both apps use Google's redirect flow through
+  `expo-authorization-proxy`. Apple is iPhone only: the native app sends Apple's
+  ID token, so there is no Services ID or secret. `APPLE_SIGN_IN=1` on the server
   turns it on; the paid team (QL7UNKBS7B) carries the entitlement.
+- `DELETE /api/v1/account` hard-deletes the user and everything they own. Store
+  subscriptions are not cancelled by it; the app says so.
+- **Plans** (`lib/services/plans.ts`): Free, or Plus from a store purchase
+  (RevenueCat webhook → `Entitlement` STORE row, reconciled from RevenueCat's
+  API) or an admin grant (COMP row). Admins get Plus. Features marked `waitlist`
+  show as "Coming soon" cards in both apps, straight from `GET /api/v1/me`.
+- **Admin** lives at `/admin` (web, same sign-in). An admin is `role = ADMIN` or
+  a verified email in `NOMNOM_ADMIN_EMAILS`. It lists users, grants or revokes
+  free Plus, sets roles and exports waitlists.
+- Spec for all of the launch work: `docs/launch/contract.md`; plan for Plus and
+  the AI features: `docs/launch/roadmap.md`; screens: `design/launch-screens.html`.
 - Better Auth owns its core tables. After plugin changes, use `pnpm auth:schema`
   to regenerate their Prisma block. Expo needs no OAuth tables or list-field shim.
 - Prisma 7 URLs live in `prisma.config.ts` and `lib/db.ts`; the client generates
@@ -72,10 +86,10 @@ call one service. `lib/contract.ts` is the fixed wire contract shared with
   group and opens `nomnom://share`; `ios/README.md` has the details.
 - The phone sends `X-Timezone` on every call; the server moves the account's
   timezone to match, so `localDate` follows the traveller.
-- Local run: `NOMNOM_FAKE_AI=1 NOMNOM_DEV_ACTOR=1 pnpm dev`, then in `mobile/`
-  `npx expo start --port 8082` and open `exp://10.0.2.2:8082` in Expo Go on the
-  Android emulator. The dev actor skips sign-in; open `/sign-in` by deep link to
-  see it. `mobile/.maestro/log-day.yaml` walks the whole loop.
+- Local run: `pnpm dev -H 0.0.0.0` with a real `ANTHROPIC_API_KEY` in `.env`,
+  then build the app against `http://10.0.2.2:3000` (Android emulator) or
+  `http://127.0.0.1:3000` (iOS simulator) and sign up. `mobile/.maestro/log-day.yaml`
+  walks sign-up, a described meal, the waitlist and account deletion.
 - Typecheck and lint the app separately: `cd mobile && npx tsc --noEmit && npx expo lint`.
 - **There are two phone apps.** `mobile/` (Expo, Android) and `ios/` (native
   SwiftUI). `ios/nomnom/Core/Contract.swift` is a hand copy of `lib/contract.ts`

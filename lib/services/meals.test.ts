@@ -5,6 +5,7 @@ import { estimateMeal } from "./ai";
 import { analyzeMeal, mealKcal, normalizeMealDraft } from "./meals";
 
 vi.mock("./ai", () => ({ estimateMeal: vi.fn() }));
+vi.mock("./usage", () => ({ withAiUsage: (_actor: unknown, _kind: string, call: () => Promise<unknown>) => call() }));
 
 const raw = {
   isFood: true, title: " Chicken bowl ", estimateKcal: 720,
