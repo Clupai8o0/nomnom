@@ -127,6 +127,10 @@ enum API
     static func appleToken(authorizationCode: String) async throws(ApiFailure) -> AppleTokenResponse {
         try await call("POST", "/apple/token", AppleTokenRequest(authorizationCode: authorizationCode))
     }
+    static func sendEmailCode() async throws(ApiFailure) -> EmailCodeSent { try await call("POST", "/email/code") }
+    static func confirmEmail(_ req: ConfirmEmailRequest) async throws(ApiFailure) -> ConfirmEmailResponse {
+        try await call("POST", "/email/confirm", req)
+    }
 
     /// Unique enough to make a retried tap log once.
     static func requestId() -> String

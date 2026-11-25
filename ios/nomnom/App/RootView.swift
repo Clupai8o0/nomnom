@@ -134,6 +134,8 @@ struct RootView: View
             SoonView()
         case .consent(let after):
             ConsentView(after: after)
+        case .confirmEmail:
+            ConfirmEmailView { router.back() }
         }
     }
 }
