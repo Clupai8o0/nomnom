@@ -4,7 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@better-auth/core": "1.7.1",
-    "@better-auth/expo": "1.7.1",
+    "@better-auth/expo": "1.7.27",
     "@better-auth/utils": "0.4.2",
     "@expo-google-fonts/fredoka": "^0.4.1",
     "@expo-google-fonts/nunito-sans": "^0.4.2",
