@@ -419,3 +419,14 @@ struct JoinWaitlistRequest: Encodable
 {
     var feature: String
 }
+
+struct AppleTokenRequest: Encodable
+{
+    var authorizationCode: String
+}
+
+struct AppleTokenResponse: Decodable
+{
+    var ok: Bool
+    var stored: Bool
+}

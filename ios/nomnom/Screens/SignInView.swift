@@ -19,6 +19,7 @@ struct SignInView: View
     @State private var appleBusy = false
     @State private var apple = AppleSignIn()
     @State private var problem: String?
+    @State private var safari: URL?
     @FocusState private var field: Field?
 
     private enum Mode
@@ -88,6 +89,9 @@ struct SignInView: View
         }
         .scrollDismissesKeyboard(.interactively)
         .background(p.ground.ignoresSafeArea())
+        .sheet(item: $safari) { url in
+            SafariSheet(url: url)
+        }
     }
 
     private var orDivider: some View
@@ -159,6 +163,16 @@ struct SignInView: View
                   ? "At least 12 characters."
                   : "At least 12 characters. \(passwordLeft) to go.",
                   .small, muted: true, numeric: true)
+            } else {
+                PressScale(haptic: false) {
+                    safari = Config.apiBase.appending(path: "forgot-password")
+                } label: {
+                    T("Forgot password?", .small, color: p.accent)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: 44)
+                .padding(.top, space(1))
+                .accessibilityIdentifier("signin-forgot")
             }
         }
     }
@@ -292,6 +306,9 @@ struct SignInView: View
             }
             do throws(Session.SignInError) {
                 try await Session.signInWithApple(idToken: result.idToken, nonce: result.nonce)
+                if let code = result.authorizationCode {
+                    Task { try? await API.appleToken(authorizationCode: code) }
+                }
                 await signedIn()
             } catch {
                 problem = Self.describe(error, signUp: mode == .signUp)

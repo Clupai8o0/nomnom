@@ -12,6 +12,7 @@ final class AppleSignIn: NSObject
         let idToken: String
         /// The raw nonce; Apple only saw its SHA-256.
         let nonce: String
+        let authorizationCode: String?
     }
 
     private var controller: ASAuthorizationController?
@@ -38,7 +39,8 @@ final class AppleSignIn: NSObject
               let token = String(data: data, encoding: .utf8) else {
             throw ASAuthorizationError(.invalidResponse)
         }
-        return Result(idToken: token, nonce: nonce)
+        let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+        return Result(idToken: token, nonce: nonce, authorizationCode: code)
     }
 
     private static func randomNonce() -> String

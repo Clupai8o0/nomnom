@@ -1,4 +1,3 @@
-import SafariServices
 import StoreKit
 import SwiftUI
 
@@ -382,21 +381,4 @@ struct PlusView: View
         }
         return false
     }
-}
-
-private struct SafariSheet: UIViewControllerRepresentable
-{
-    let url: URL
-
-    func makeUIViewController(context: Context) -> SFSafariViewController
-    {
-        SFSafariViewController(url: url)
-    }
-
-    func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
-}
-
-extension URL: @retroactive Identifiable
-{
-    public var id: String { absoluteString }
 }

@@ -124,6 +124,9 @@ enum API
     static func joinWaitlist(_ feature: String) async throws(ApiFailure) -> WaitlistView {
         try await call("POST", "/waitlist", JoinWaitlistRequest(feature: feature))
     }
+    static func appleToken(authorizationCode: String) async throws(ApiFailure) -> AppleTokenResponse {
+        try await call("POST", "/apple/token", AppleTokenRequest(authorizationCode: authorizationCode))
+    }
 
     /// Unique enough to make a retried tap log once.
     static func requestId() -> String
