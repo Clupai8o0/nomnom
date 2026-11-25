@@ -133,6 +133,20 @@ struct SettingsView: View
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, space(2))
                 .accessibilityIdentifier("account-email")
+                if me?.confirmEmail == true {
+                    SettingsRowButton(testId: "account-confirm-email", action: {
+                        router.push(.confirmEmail)
+                    }) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: space(1)) {
+                                T("Confirm your email", .label, color: p.accent)
+                                T("We'll send you a 6-digit code", .small, muted: true)
+                            }
+                            Spacer(minLength: 0)
+                            ChevGlyph.image(20).foregroundStyle(p.inkMuted)
+                        }
+                    }
+                }
                 if PurchasesService.isEnabled || me?.plan.plus == true {
                     SettingsRowButton(testId: "account-plus", action: {
                         router.push(.plus)

@@ -20,6 +20,8 @@ struct SignInView: View
     @State private var apple = AppleSignIn()
     @State private var problem: String?
     @State private var safari: URL?
+    /// An email sign-up waiting on its 6-digit code before home.
+    @State private var confirming = false
     @FocusState private var field: Field?
 
     private enum Mode
@@ -42,6 +44,20 @@ struct SignInView: View
     }
 
     var body: some View {
+        if confirming {
+            ConfirmEmailView {
+                router.didSignIn()
+            } onSignedOut: {
+                confirming = false
+            }
+            .transition(.opacity)
+        } else {
+            form
+        }
+    }
+
+    private var form: some View
+    {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -217,7 +233,7 @@ struct SignInView: View
             do throws(Session.SignInError) {
                 try await Session.signUp(email: address, password: password, name: name)
                 password = ""
-                await signedIn()
+                await signedUp()
             } catch {
                 problem = Self.describe(error, signUp: true)
             }
@@ -322,6 +338,22 @@ struct SignInView: View
         store.signedOut()
         router.didSignIn()
         _ = try? await store.refreshMe()
+    }
+
+    /// An email sign-up asks for the emailed code first, when the server offers it
+    /// (`me.confirmEmail`); otherwise, or when /me can't load, it goes home as before.
+    private func signedUp() async
+    {
+        Keychain.delete(StoreKey.onboardingSkipped)
+        store.signedOut()
+        let me = try? await store.refreshMe()
+        if me?.confirmEmail == true {
+            withAnimation(.easeOut(duration: 0.2)) {
+                confirming = true
+            }
+        } else {
+            router.didSignIn()
+        }
     }
 
     private static func describe(_ error: Session.SignInError, signUp: Bool) -> String

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { remove, events, lock, transaction, revoke, appleTokens } = vi.hoisted(() => ({ remove: vi.fn(), events: vi.fn(), lock: vi.fn(), transaction: vi.fn(), revoke: vi.fn(), appleTokens: vi.fn() }));
+const { remove, events, codes, lock, transaction, revoke, appleTokens } = vi.hoisted(() => ({ remove: vi.fn(), events: vi.fn(), codes: vi.fn(), lock: vi.fn(), transaction: vi.fn(), revoke: vi.fn(), appleTokens: vi.fn() }));
 vi.mock("./apple", () => ({ revokeAppleTokens: revoke, appleRefreshTokens: appleTokens }));
 vi.mock("@/lib/db", () => {
-  const tx = { user: { deleteMany: remove }, billingEvent: { deleteMany: events }, $queryRaw: lock, $executeRaw: vi.fn() };
+  const tx = { user: { deleteMany: remove }, billingEvent: { deleteMany: events }, verification: { deleteMany: codes }, $queryRaw: lock, $executeRaw: vi.fn() };
   return { db: { $transaction: transaction.mockImplementation((fn: (client: typeof tx) => unknown) => fn(tx)) } };
 });
 import { deleteAccount } from "./account";
@@ -33,6 +33,13 @@ describe("deleteAccount", () => {
     expect(await deleteAccount(actor, { confirm: "DELETE" })).toEqual({ ok: true });
     expect(remove).not.toHaveBeenCalled();
     expect(events).not.toHaveBeenCalled();
+    expect(codes).not.toHaveBeenCalled();
+  });
+  it("deletes the account's email code under the user lock", async () => {
+    await deleteAccount(actor, { confirm: "DELETE" });
+    expect(codes).toHaveBeenCalledExactlyOnceWith({ where: { identifier: "nomnom-email-code:u1" } });
+    expect(lock.mock.invocationCallOrder[0]).toBeLessThan(codes.mock.invocationCallOrder[0]);
+    expect(codes.mock.invocationCallOrder[0]).toBeLessThan(remove.mock.invocationCallOrder[0]);
   });
   it("reads Apple tokens under the user lock and revokes them after the delete commits", async () => {
     appleTokens.mockResolvedValue(["refresh-1"]);

@@ -94,7 +94,7 @@ export async function guardPasswordChange(_account: unknown, context: {
   // recovery. Unverified owners use "Forgot password?" instead; the apps never
   // call change-password.
   if (context?.path === "/change-password" && context.context.session?.user.emailVerified !== true) {
-    throw new APIError("FORBIDDEN", { code: "email_not_verified", message: "Confirm your email first: reset your password, or sign in with Google or Apple." });
+    throw new APIError("FORBIDDEN", { code: "email_not_verified", message: "Confirm your email first." });
   }
 }
 

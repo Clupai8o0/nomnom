@@ -28,6 +28,8 @@ enum Route: Hashable
     case plus
     case soon
     case consent(ConsentAfter)
+    /// The 6-digit email code, opened from Settings (sign-up shows it before home).
+    case confirmEmail
 
     /// The camera flow fades in over the stack instead of sliding, like the
     /// Expo app (snap is a full-screen modal; meal and weigh fade).
@@ -36,7 +38,7 @@ enum Route: Hashable
         switch self {
         case .snap, .meal, .weigh:
             return true
-        case .edit, .settings, .onboarding, .plus, .soon, .consent:
+        case .edit, .settings, .onboarding, .plus, .soon, .consent, .confirmEmail:
             return false
         }
     }

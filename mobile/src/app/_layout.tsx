@@ -57,6 +57,7 @@ export default function RootLayout()
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
+        <Stack.Screen name="confirm-email" options={{ animation: "fade" }} />
         <Stack.Screen
           name="snap"
           options={{ presentation: "fullScreenModal", animation: "fade", contentStyle: { backgroundColor: "#000" } }}

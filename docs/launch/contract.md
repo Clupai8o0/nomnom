@@ -165,6 +165,8 @@ Phone API (`app/api/v1`, `jsonRoute`, wire types in `lib/contract.ts`):
 | Method + path | Request | Response |
 |---|---|---|
 | `GET /api/v1/me` | – | `MeView` |
+| `POST /api/v1/email/code` | – | `EmailCodeSent`: `{ verified: boolean; sent: boolean; retryAfterSeconds: number }` |
+| `POST /api/v1/email/confirm` | `ConfirmEmailRequest`: `{ code: string }` (6 digits) | `ConfirmEmailResponse`: `{ verified: true }` |
 | `DELETE /api/v1/account` | `{ confirm: "DELETE" }` | `{ ok: true }` |
 | `POST /api/v1/apple/token` | `AppleTokenRequest`: `{ authorizationCode: string }` (trimmed, 1–4096 chars) | `AppleTokenResponse`: `{ ok: true; stored: boolean }` |
 | `GET /api/v1/waitlist` | – | `{ joined: FeatureKey[] }` |
@@ -177,9 +179,19 @@ token for deletion. `stored: false` means revocation is not configured or the
 user has no Apple account. Apple exchange failures use `INVALID_INPUT`;
 a mismatched subject uses `FORBIDDEN`.
 
+Email codes require the account's signed-in session. Codes live 10 minutes;
+sends have a 60-second cooldown and a five-send rolling 24-hour cap. A new
+code replaces the old one; five wrong guesses burn it. Already verified
+accounts return success without sending or checking a code. With mail off,
+sending returns `FORBIDDEN`; delivery failures return `AI_UNAVAILABLE` (503).
+Expired codes return `INVALID_INPUT`; the fifth wrong guess and the send cap
+return `RATE_LIMITED`. See [email-code.md](email-code.md) for exact messages
+and storage rules. Email-link verification stays disabled.
+
 ```ts
 MeView = {
-  user: { id: string, email: string, name: string | null, role: "USER" | "ADMIN" },
+  user: { id: string, email: string, name: string | null, role: "USER" | "ADMIN", emailVerified: boolean },
+  confirmEmail: boolean,  // unverified and mail is enabled
   plan: { plus: boolean, source: "STORE" | "COMP" | "ADMIN" | null, expiresAt: string | null },
   features: Array<{ key: FeatureKey, title: string, blurb: string,
                     status: "plus" | "waitlist", unlocked: boolean, joined: boolean }>,
