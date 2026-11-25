@@ -18,6 +18,7 @@ launch migration on Neon `main`; `prisma migrate status` is up to date and
   opens it. A reset proves the mailbox because it replaces the password.
   `/verify-email` and `/send-verification-email` answer 404. A safe confirm
   step would be a 6-digit code typed in the app (Better Auth `emailOTP`).
+  Owner decided 26 Nov: leave sign-up as it is; no code step.
 - Review fixes: reset revokes sessions under the user lock before marking
   verified; unverified sessions cannot change a password; reset links always go
   to `/reset-password` (no `nomnom://` token leak); admin needs the session and

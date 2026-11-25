@@ -48,7 +48,11 @@ export const PlanView = z.object({
   expiresAt: z.string().nullable(),
 });
 export const MeView = z.object({
-  user: z.object({ id: z.string(), email: z.string(), name: z.string().nullable(), role: z.enum(["USER", "ADMIN"]) }),
+  user: z.object({
+    id: z.string(), email: z.string(), name: z.string().nullable(), role: z.enum(["USER", "ADMIN"]), emailVerified: z.boolean(),
+  }),
+  /** True when the app should offer the 6-digit email code: unverified, and the server can send mail. */
+  confirmEmail: z.boolean(),
   plan: PlanView,
   features: z.array(z.object({
     key: FeatureKey, title: z.string(), blurb: z.string(), status: z.enum(["plus", "waitlist"]),
@@ -63,6 +67,18 @@ export const AppleTokenRequest = z.object({ authorizationCode: z.string().trim()
 export type AppleTokenRequest = z.infer<typeof AppleTokenRequest>;
 export const AppleTokenResponse = z.object({ ok: z.literal(true), stored: z.boolean() });
 export type AppleTokenResponse = z.infer<typeof AppleTokenResponse>;
+// POST /api/v1/email/code sends a 6-digit code; POST /api/v1/email/confirm checks it.
+export const EmailCodeSent = z.object({
+  verified: z.boolean(),
+  sent: z.boolean(),
+  /** Seconds until another code may be sent; 0 when one may go now. */
+  retryAfterSeconds: z.number().int().min(0),
+});
+export type EmailCodeSent = z.infer<typeof EmailCodeSent>;
+export const ConfirmEmailRequest = z.object({ code: z.string().trim().regex(/^\d{6}$/) });
+export type ConfirmEmailRequest = z.infer<typeof ConfirmEmailRequest>;
+export const ConfirmEmailResponse = z.object({ verified: z.literal(true) });
+export type ConfirmEmailResponse = z.infer<typeof ConfirmEmailResponse>;
 export const JoinWaitlistRequest = z.object({ feature: FeatureKey });
 export type JoinWaitlistRequest = z.infer<typeof JoinWaitlistRequest>;
 export const WaitlistView = z.object({ joined: z.array(FeatureKey) });

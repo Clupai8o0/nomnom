@@ -369,6 +369,8 @@ struct MeUser: Codable, Hashable
     var email: String
     var name: String?
     var role: UserRole
+    /// Optional so an older server's /me still decodes; nil means false.
+    var emailVerified: Bool?
 }
 
 struct MePlan: Codable, Hashable
@@ -400,6 +402,8 @@ struct MeAiToday: Codable, Hashable
 struct MeView: Codable, Hashable
 {
     var user: MeUser
+    /// True when the app should offer the 6-digit email code. nil means false.
+    var confirmEmail: Bool?
     var plan: MePlan
     var features: [MeFeature]
     var aiToday: MeAiToday
@@ -429,4 +433,23 @@ struct AppleTokenResponse: Decodable
 {
     var ok: Bool
     var stored: Bool
+}
+
+/// POST /api/v1/email/code
+struct EmailCodeSent: Decodable
+{
+    var verified: Bool
+    var sent: Bool
+    var retryAfterSeconds: Int
+}
+
+/// POST /api/v1/email/confirm
+struct ConfirmEmailRequest: Encodable
+{
+    var code: String
+}
+
+struct ConfirmEmailResponse: Decodable
+{
+    var verified: Bool
 }
