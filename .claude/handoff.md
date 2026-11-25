@@ -1,6 +1,7 @@
 # Email code step (26 Nov 2026, later)
 
-**Built, reviewed, merged locally at 9a58b289; NOT pushed** (a push to main deploys).
+**Live.** Owner said go; `main` = 4a010a9a, deployed (`/api/version` shows it,
+health ok, both new endpoints answer 401 without a session). No migration.
 - Spec: `docs/launch/email-code.md`. Server `lib/services/email-code.ts` and
   `POST /api/v1/email/code|confirm` (Sol); Android `mobile/src/app/confirm-email.tsx`
   (Cursor); iPhone `ios/nomnom/Screens/ConfirmEmailView.swift` (Antigravity).
