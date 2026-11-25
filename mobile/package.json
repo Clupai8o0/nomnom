@@ -8,7 +8,7 @@
     "@better-auth/utils": "0.4.2",
     "@expo-google-fonts/fredoka": "^0.4.1",
     "@expo-google-fonts/nunito-sans": "^0.4.2",
-    "better-auth": "1.7.1",
+    "better-auth": "1.7.27",
     "better-call": "1.4.0",
     "eslint-config-expo": "~58.0.4",
     "expo": "~58.0.24",
