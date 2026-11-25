@@ -1,5 +1,5 @@
 import { DeleteAccountRequest, type MeView } from "@/lib/contract";
-import { revokeAppleTokens } from "./apple";
+import { appleRefreshTokens, revokeAppleTokens } from "./apple";
 import { lockBillingFor } from "./billing";
 import { notFound } from "./errors";
 import { FEATURES, isAdmin, planForUser, type FeatureKey } from "./plans";
@@ -29,24 +29,28 @@ export async function getMe(actor: Actor): Promise<MeView>
 export async function deleteAccount(actor: Actor, input: DeleteAccountRequest): Promise<{ ok: true }>
 {
   DeleteAccountRequest.parse(input);
-  try {
-    await revokeAppleTokens(actor.userId);
-  } catch {
-    console.error("Apple token revocation failed.");
-  }
   const { db } = await import("@/lib/db");
-  await db.$transaction(async (tx) => {
+  const appleTokens = await db.$transaction(async (tx) => {
     // Same per-user lock as the RevenueCat webhook, so a renewal cannot
     // recreate Plus for an account mid-deletion.
     await lockBillingFor(tx, [actor.userId]);
     const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "user" WHERE "id" = ${actor.userId} FOR UPDATE`;
     // A second tap, or another device, already deleted it: the outcome is the same.
     if (locked.length === 0) {
-      return;
+      return [];
     }
+    // Read under the lock, so a token saved at the same moment is not missed.
+    const tokens = await appleRefreshTokens(tx, actor.userId);
     // BillingEvent has a scalar userId in the fixed schema, so clear it explicitly.
     await tx.billingEvent.deleteMany({ where: { userId: actor.userId } });
     await tx.user.deleteMany({ where: { id: actor.userId } });
+    return tokens;
   }, { timeout: 30_000 });
+  // Apple asks apps to revoke on deletion. Network stays outside the lock.
+  try {
+    await revokeAppleTokens(appleTokens);
+  } catch {
+    console.error("Apple token revocation failed.");
+  }
   return { ok: true };
 }

@@ -1,9 +1,12 @@
 import { generateKeyPairSync, verify } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ accounts: vi.fn(), save: vi.fn(), fetch: vi.fn() }));
-vi.mock("@/lib/db", () => ({ db: { account: { findMany: m.accounts, update: m.save } } }));
-import { APPLE_BUNDLE_ID, appleRevokeEnabled, revokeAppleTokens, storeAppleToken } from "./apple";
+const m = vi.hoisted(() => ({ accounts: vi.fn(), save: vi.fn(), fetch: vi.fn(), userLock: vi.fn() }));
+vi.mock("@/lib/db", () => {
+  const tx = { $queryRaw: m.userLock, account: { update: m.save } };
+  return { db: { account: { findMany: m.accounts }, $transaction: (fn: (client: typeof tx) => unknown) => fn(tx) } };
+});
+import { APPLE_BUNDLE_ID, appleRefreshTokens, appleRevokeEnabled, revokeAppleTokens, storeAppleToken } from "./apple";
 import { AppleTokenRequest } from "@/lib/contract";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -22,6 +25,7 @@ beforeEach(() => {
   vi.stubEnv("APPLE_KEY_ID", "key-id");
   vi.stubEnv("APPLE_PRIVATE_KEY", pem.replace(/\n/g, "\\n"));
   m.accounts.mockReset().mockResolvedValue([{ id: "a1", accountId: "apple-owner", refreshToken: "refresh-secret" }]);
+  m.userLock.mockReset().mockResolvedValue([{ id: "u1" }]);
   m.fetch.mockResolvedValue(Response.json({ refresh_token: "refresh-secret", id_token: token("apple-owner") }));
 });
 afterEach(() => {
@@ -66,6 +70,17 @@ describe("Apple token storage", () => {
     expect(verify("sha256", Buffer.from(`${header}.${claims}`), { key: publicKey, dsaEncoding: "ieee-p1363" }, Buffer.from(signature, "base64url"))).toBe(true);
     expect(timeout).toHaveBeenCalledWith(10_000);
     expect(m.save).toHaveBeenCalledExactlyOnceWith({ where: { id: "a1" }, data: { refreshToken: "refresh-secret" } });
+    expect(m.userLock.mock.invocationCallOrder[0]).toBeLessThan(m.save.mock.invocationCallOrder[0]);
+  });
+
+  it("revokes the fresh token when the account was deleted during the exchange", async () => {
+    m.userLock.mockResolvedValue([]);
+    m.fetch.mockResolvedValueOnce(Response.json({ refresh_token: "fresh-secret", id_token: token("apple-owner") })).mockResolvedValueOnce(new Response(null, { status: 200 }));
+    expect(await storeAppleToken(actor, { authorizationCode: "code" })).toEqual({ ok: true, stored: false });
+    expect(m.save).not.toHaveBeenCalled();
+    const [url, request] = m.fetch.mock.calls[1];
+    expect(url).toBe("https://appleid.apple.com/auth/revoke");
+    expect(new URLSearchParams(request.body).get("token")).toBe("fresh-secret");
   });
 
   it("rejects another Apple's subject without saving a token", async () => {
@@ -114,16 +129,19 @@ describe("Apple token storage", () => {
 describe("Apple revocation", () => {
   it("skips revocation while disabled", async () => {
     vi.stubEnv("APPLE_KEY_ID", "");
-    await revokeAppleTokens("u1");
-    expect(m.accounts).not.toHaveBeenCalled();
+    await revokeAppleTokens(["first"]);
     expect(m.fetch).not.toHaveBeenCalled();
+  });
+
+  it("reads only stored Apple refresh tokens through the caller's transaction", async () => {
+    const findMany = vi.fn().mockResolvedValue([{ refreshToken: "first" }, { refreshToken: null }, { refreshToken: "second" }]);
+    expect(await appleRefreshTokens({ account: { findMany } } as never, "u1")).toEqual(["first", "second"]);
+    expect(findMany).toHaveBeenCalledWith({ where: { userId: "u1", providerId: "apple", refreshToken: { not: null } }, select: { refreshToken: true } });
   });
 
   it("revokes each refresh token with a five-second deadline", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
-    m.accounts.mockResolvedValue([{ refreshToken: "first" }, { refreshToken: null }, { refreshToken: "second" }]);
-    await revokeAppleTokens("u1");
-    expect(m.accounts).toHaveBeenCalledWith({ where: { userId: "u1", providerId: "apple", refreshToken: { not: null } }, select: { refreshToken: true } });
+    await revokeAppleTokens(["first", "second"]);
     expect(m.fetch).toHaveBeenCalledTimes(2);
     for (const [index, secret] of ["first", "second"].entries()) {
       const [url, request] = m.fetch.mock.calls[index];
@@ -137,19 +155,16 @@ describe("Apple revocation", () => {
 
   it("continues after HTTP and network errors without logging secrets", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    m.accounts.mockResolvedValue([{ refreshToken: "first" }, { refreshToken: "second" }, { refreshToken: "third" }]);
     m.fetch.mockResolvedValueOnce(new Response("private-body", { status: 400 })).mockRejectedValueOnce(new Error("private-token"));
-    await expect(revokeAppleTokens("u1")).resolves.toBeUndefined();
+    await expect(revokeAppleTokens(["first", "second", "third"])).resolves.toBeUndefined();
     expect(m.fetch).toHaveBeenCalledTimes(3);
     expect(log.mock.calls).toEqual([["Apple token revocation failed."], ["Apple token revocation failed."]]);
   });
 
-  it("swallows lookup and signing failures", async () => {
+  it("swallows signing failures", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    m.accounts.mockRejectedValueOnce(new Error("database down"));
-    await expect(revokeAppleTokens("u1")).resolves.toBeUndefined();
     vi.stubEnv("APPLE_PRIVATE_KEY", "bad-key");
-    await expect(revokeAppleTokens("u1")).resolves.toBeUndefined();
-    expect(log).toHaveBeenCalledTimes(2);
+    await expect(revokeAppleTokens(["first"])).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledOnce();
   });
 });

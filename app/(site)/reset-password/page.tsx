@@ -5,16 +5,19 @@ import styles from "../site.module.css";
 
 export const metadata: Metadata = {
   title: "Reset password",
+  // The reset token is in this page's address; never send it on in a Referer.
+  referrer: "no-referrer",
 };
 
 type Props = {
-  searchParams: Promise<{ token?: string; error?: string }>;
+  searchParams: Promise<{ token?: string | string[]; error?: string | string[] }>;
 };
 
 export default async function ResetPasswordPage({ searchParams }: Props)
 {
-  const { token, error } = await searchParams;
-  const bad = Boolean(error) || !token?.trim();
+  const { token: raw, error } = await searchParams;
+  const token = typeof raw === "string" ? raw.trim() : "";
+  const bad = Boolean(error) || !token;
 
   return (
     <>
@@ -27,7 +30,7 @@ export default async function ResetPasswordPage({ searchParams }: Props)
           </p>
         </div>
       ) : (
-        <ResetPasswordForm token={token!.trim()} />
+        <ResetPasswordForm token={token} />
       )}
     </>
   );

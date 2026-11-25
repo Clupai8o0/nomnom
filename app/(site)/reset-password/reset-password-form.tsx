@@ -2,7 +2,7 @@
 
 import { createAuthClient } from "better-auth/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "../site.module.css";
 
 const authClient = createAuthClient({
@@ -18,6 +18,11 @@ export function ResetPasswordForm({ token }: { token: string })
   const [phase, setPhase] = useState<Phase>("form");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+
+  // Drop the token from the address bar and history once the page has it.
+  useEffect(() => {
+    window.history.replaceState(null, "", "/reset-password");
+  }, []);
 
   const need = Math.max(0, 12 - password.length);
   const ready = password.length >= 12 && password.length <= 128;

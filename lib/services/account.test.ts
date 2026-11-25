@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { remove, events, lock, transaction, revoke } = vi.hoisted(() => ({ remove: vi.fn(), events: vi.fn(), lock: vi.fn(), transaction: vi.fn(), revoke: vi.fn() }));
-vi.mock("./apple", () => ({ revokeAppleTokens: revoke }));
+const { remove, events, lock, transaction, revoke, appleTokens } = vi.hoisted(() => ({ remove: vi.fn(), events: vi.fn(), lock: vi.fn(), transaction: vi.fn(), revoke: vi.fn(), appleTokens: vi.fn() }));
+vi.mock("./apple", () => ({ revokeAppleTokens: revoke, appleRefreshTokens: appleTokens }));
 vi.mock("@/lib/db", () => {
   const tx = { user: { deleteMany: remove }, billingEvent: { deleteMany: events }, $queryRaw: lock, $executeRaw: vi.fn() };
   return { db: { $transaction: transaction.mockImplementation((fn: (client: typeof tx) => unknown) => fn(tx)) } };
@@ -11,6 +11,7 @@ const actor = { userId: "u1", timezone: "UTC", dayRolloverHour: 4 };
 beforeEach(() => {
   vi.clearAllMocks();
   revoke.mockReset().mockResolvedValue(undefined);
+  appleTokens.mockReset().mockResolvedValue([]);
   lock.mockResolvedValue([{ id: "u1" }]);
 });
 describe("deleteAccount", () => {
@@ -33,14 +34,14 @@ describe("deleteAccount", () => {
     expect(remove).not.toHaveBeenCalled();
     expect(events).not.toHaveBeenCalled();
   });
-  it("finishes Apple revocation before opening the deletion transaction", async () => {
-    revoke.mockImplementationOnce(async () => {
-      await Promise.resolve();
-      expect(transaction).not.toHaveBeenCalled();
-    });
+  it("reads Apple tokens under the user lock and revokes them after the delete commits", async () => {
+    appleTokens.mockResolvedValue(["refresh-1"]);
     await deleteAccount(actor, { confirm: "DELETE" });
-    expect(revoke).toHaveBeenCalledExactlyOnceWith("u1");
-    expect(revoke.mock.invocationCallOrder[0]).toBeLessThan(transaction.mock.invocationCallOrder[0]);
+    expect(appleTokens).toHaveBeenCalledExactlyOnceWith(expect.anything(), "u1");
+    expect(lock.mock.invocationCallOrder[0]).toBeLessThan(appleTokens.mock.invocationCallOrder[0]);
+    expect(appleTokens.mock.invocationCallOrder[0]).toBeLessThan(remove.mock.invocationCallOrder[0]);
+    expect(revoke).toHaveBeenCalledExactlyOnceWith(["refresh-1"]);
+    expect(remove.mock.invocationCallOrder[0]).toBeLessThan(revoke.mock.invocationCallOrder[0]);
   });
   it("still deletes when revocation unexpectedly rejects", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

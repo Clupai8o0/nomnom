@@ -1,6 +1,7 @@
 import { sign } from "node:crypto";
 import { z } from "zod";
 import type { AppleTokenRequest, AppleTokenResponse } from "@/lib/contract";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { ServiceError } from "./errors";
 import type { Actor } from "./types";
 
@@ -61,42 +62,55 @@ export async function storeAppleToken(actor: Actor, input: AppleTokenRequest): P
     }
     throw new ServiceError("INVALID_INPUT", "Apple sign-in code could not be exchanged.");
   }
+  // Save under the user lock that account deletion takes: either deletion
+  // sees this token and revokes it, or the user is already gone and we do.
+  let saved = false;
   try {
-    await db.account.update({ where: { id: account.id }, data: { refreshToken: tokens.refresh_token } });
+    saved = await db.$transaction(async (tx) => {
+      const user = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "user" WHERE "id" = ${actor.userId} FOR UPDATE`;
+      if (user.length === 0) {
+        return false;
+      }
+      await tx.account.update({ where: { id: account.id }, data: { refreshToken: tokens.refresh_token } });
+      return true;
+    });
   } catch {
     // Prisma errors can include arguments containing the refresh token.
     throw new Error("Apple sign-in could not be saved.");
   }
+  if (!saved) {
+    await revokeAppleTokens([tokens.refresh_token]);
+    return { ok: true, stored: false };
+  }
   return { ok: true, stored: true };
 }
 
-export async function revokeAppleTokens(userId: string): Promise<void>
+/** The user's Apple refresh tokens; call under the user lock before deleting them. */
+export async function appleRefreshTokens(tx: Prisma.TransactionClient, userId: string): Promise<string[]>
+{
+  const accounts = await tx.account.findMany({ where: { userId, providerId: "apple", refreshToken: { not: null } }, select: { refreshToken: true } });
+  return accounts.flatMap((row) => (row.refreshToken ? [row.refreshToken] : []));
+}
+
+/** Best effort: logs a short line per failure and never throws. */
+export async function revokeAppleTokens(refreshTokens: string[]): Promise<void>
 {
   if (!appleRevokeEnabled()) {
     return;
   }
-  try {
-    const { db } = await import("@/lib/db");
-    const accounts = await db.account.findMany({ where: { userId, providerId: "apple", refreshToken: { not: null } }, select: { refreshToken: true } });
-    for (const account of accounts) {
-      if (!account.refreshToken) {
-        continue;
+  for (const refreshToken of refreshTokens) {
+    try {
+      const response = await fetch("https://appleid.apple.com/auth/revoke", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ client_id: APPLE_BUNDLE_ID, client_secret: clientSecret(), token: refreshToken, token_type_hint: "refresh_token" }),
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!response.ok) {
+        throw new Error("Apple revocation failed.");
       }
-      try {
-        const response = await fetch("https://appleid.apple.com/auth/revoke", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ client_id: APPLE_BUNDLE_ID, client_secret: clientSecret(), token: account.refreshToken, token_type_hint: "refresh_token" }),
-          signal: AbortSignal.timeout(5_000),
-        });
-        if (!response.ok) {
-          throw new Error("Apple revocation failed.");
-        }
-      } catch {
-        console.error("Apple token revocation failed.");
-      }
+    } catch {
+      console.error("Apple token revocation failed.");
     }
-  } catch {
-    console.error("Apple token revocation failed.");
   }
 }

@@ -14,7 +14,9 @@ export async function resolveAdmin(headers: Headers): Promise<AdminActor>
   if (!user) {
     throw unauthorized();
   }
-  if (!isAdmin(user)) {
+  // Both the session and the row must say verified: a squatter's session that
+  // started before the owner's reset must not act as admin mid-request.
+  if (!isAdmin({ ...user, emailVerified: session.user.emailVerified === true && user.emailVerified })) {
     throw new ServiceError("FORBIDDEN", "This account isn't an admin.");
   }
   return { userId: user.id, email: user.email };
