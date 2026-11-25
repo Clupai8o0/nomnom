@@ -1,11 +1,42 @@
 # Launch prep handoff (26 Nov 2026)
 
-Branch `mc/remove-fake-data-release-prep-3967c6` (off ab9222f9, which is 9 v2
-commits ahead of `main`; main is still v1). Worktree
-`~/Documents/projects/nomnom-worktrees/mc-i-want-you-to-look-through-nomnom-remove-3967c6`.
-**Nothing committed.** New files are `git add -N`. A push to main deploys production.
+**v2 is live.** `main` = 3047d9f4, deployed to production on Vercel
+(https://nomnom.clupai.com, `/api/version` shows that sha). The build ran the
+launch migration on Neon `main`; `prisma migrate status` is up to date and
+`db:diff` is empty. Backup before the push: Neon branch
+`backup-pre-launch-2026-11-26` (br-wandering-sky-a7ccy11g). Branch
+`mc/remove-fake-data-release-prep-3967c6` = main.
 
-## Done
+## Done after the owner said "go" (26 Nov)
+- Password reset by email (Resend), built by GPT-6.1 Sol; web pages
+  `/forgot-password` and `/reset-password` plus "Forgot password?" in both apps,
+  built by Cursor Composer 2.5. Off until `RESEND_API_KEY` and `MAIL_FROM` are
+  set in Vercel (then redeploy); the page says to email hello@ until then.
+- **No sign-up confirm link, on purpose** (owner asked for one). Codex and Gemini
+  Neon showed that a link which only flips `emailVerified` lets a squatter's
+  account turn verified (and admin by email) when a mail scanner or the owner
+  opens it. A reset proves the mailbox because it replaces the password.
+  `/verify-email` and `/send-verification-email` answer 404. A safe confirm
+  step would be a 6-digit code typed in the app (Better Auth `emailOTP`).
+- Review fixes: reset revokes sessions under the user lock before marking
+  verified; unverified sessions cannot change a password; reset links always go
+  to `/reset-password` (no `nomnom://` token leak); admin needs the session and
+  the row both verified; reset page scrubs the token and sends no Referer.
+- Apple revoke on deletion (Sol): the iPhone posts Apple's one-time code to
+  `POST /api/v1/apple/token`; deletion reads the refresh tokens under the user
+  lock and revokes after commit. Off until `APPLE_KEY_ID` and
+  `APPLE_PRIVATE_KEY` are in Vercel (`APPLE_TEAM_ID=QL7UNKBS7B`).
+- Checks: 324 server tests, tsc and eslint (server and `mobile/`), iOS build,
+  local `next build`. Reviews: Codex high (4 rounds, last "No defects found"),
+  Gemini Neon (2), Grok 4.7 (1), Opus. DeepSeek skipped: balance too low.
+- Live checks: `/api/health` ok with db; new pages 200; `/verified` and
+  `/api/auth/verify-email` 404; `/api/v1/apple/token` 401 without a session.
+- Dependabot opened 8 PRs as soon as its config hit main. Their Vercel previews
+  fail on purpose (Preview has no secrets). Don't merge the `mobile/` ones
+  blindly: TypeScript 7 and ESLint 10 are majors, and Better Auth must move on
+  the server and `mobile/` together.
+
+## Done before "go"
 - Fake paths gone: fake AI, dev actor, iOS devSignedIn, exp:// origins, fixture users.
   Local runs need a real `ANTHROPIC_API_KEY` and a real sign-up.
 - Launch features: open sign-up (email, Google, Apple), AI consent in both apps,
@@ -49,14 +80,16 @@ commits ahead of `main`; main is still v1). Worktree
 - DeepSeek did not run: account balance too low.
 
 ## Left, in order
-1. Owner decisions: price; put Plus on sale only once Sync works (Apple 2.1);
-   email verification and password reset (needs a mail provider); Apple token
-   revocation on account deletion (not done).
-2. Vercel env: `REVENUECAT_WEBHOOK_SECRET`, `REVENUECAT_API_KEY`,
-   `NOMNOM_ADMIN_EMAILS`. Without the API key only the webhook fails (503).
-3. Commit, then merge this branch into main to deploy v2. Run the launch
-   migration on Neon with `pnpm db:deploy` (via `DIRECT_URL`) and check
-   `pnpm db:diff` is empty.
+1. Owner decisions made 26 Nov: Plus goes on sale only once Sync works (keep
+   RevenueCat keys out of store builds; Plus only by admin grant until then);
+   test purchases keep giving real Plus. Price still open.
+2. Vercel env (then redeploy): `NOMNOM_ADMIN_EMAILS`; `RESEND_API_KEY` +
+   `MAIL_FROM` (verify nomnom.clupai.com in Resend first); `APPLE_KEY_ID` +
+   `APPLE_PRIVATE_KEY` + `APPLE_TEAM_ID`; `GOOGLE_CLIENT_ID/SECRET`; later the
+   RevenueCat secrets. The owner's admin by email needs a verified email:
+   sign in with Google/Apple once, or reset the password once mail is on.
+3. Delete Neon backup branches within 30 days (privacy page promise):
+   `backup-pre-v2-2026-11-14` by 14 Dec, `backup-pre-launch-2026-11-26` by 26 Dec.
 4. Store work, in the owner's checklist: RevenueCat products, Play closed test
    (12 testers for 14 days), Data safety, Health apps declaration, App Privacy
    labels, a demo account for App Review.
@@ -68,7 +101,11 @@ commits ahead of `main`; main is still v1). Worktree
   get Plus in production.
 - Low-risk leftovers from Opus: an unverified password user who links Google
   via `/link-social` is signed out everywhere (no app calls it); a squatter's
-  in-flight request could revoke the owner's new session once.
+  in-flight request could revoke the owner's new session once; a squatter's
+  request already in flight when the owner resets could get Plus or skip the
+  AI cap for that one request (admin is closed; `resolveActor` is not).
+- Apple revoke only covers sign-ins made by builds with this change; older
+  Apple accounts have no stored refresh token.
 - Helper worktrees lb-* were removed; their last diffs are in
   `/tmp/nn-briefs/lb-patches/` (temporary). Branch `lb/ios` (WIP commit
   fc410fc8) is kept and can be deleted.
