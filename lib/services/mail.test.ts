@@ -56,6 +56,13 @@ describe("auth mail", () => {
   const user = { email: "owner@example.com" };
   const url = "https://nomnom.example/api/auth/reset-password/private-token?callbackURL=%2Freset-password";
 
+  it("sends the reset token only to the web page, whatever redirect was asked for", async () => {
+    await sendResetPassword({ user, url: "https://nomnom.example/api/auth/reset-password/private-token?callbackURL=nomnom%3A%2F%2Fcollect" });
+    const link = new URL(JSON.parse(fetchMail.mock.calls[0][1].body).text.split("\n\n")[1]);
+    expect(link.origin + link.pathname).toBe("https://nomnom.example/api/auth/reset-password/private-token");
+    expect(link.searchParams.get("callbackURL")).toBe("/reset-password");
+  });
+
   it("sends reset mail and refuses it when mail is off", async () => {
     await sendResetPassword({ user, url });
     expect(JSON.parse(fetchMail.mock.calls[0][1].body)).toMatchObject(resetMail(url));

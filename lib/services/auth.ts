@@ -4,7 +4,11 @@ import { resetMail, sendMail } from "./mail";
 
 export async function sendResetPassword({ user, url }: { user: { email: string }; url: string }): Promise<void>
 {
-  await sendMail({ to: user.email, ...resetMail(url) });
+  // The token only ever goes to our web page: a nomnom:// redirect could be
+  // caught by another app that claims the scheme.
+  const link = new URL(url);
+  link.searchParams.set("callbackURL", "/reset-password");
+  await sendMail({ to: user.email, ...resetMail(link.toString()) });
 }
 
 /**
