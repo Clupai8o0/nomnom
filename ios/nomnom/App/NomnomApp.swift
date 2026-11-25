@@ -7,6 +7,11 @@ struct NomnomApp: App
     @State private var store = AppStore()
     @AppStorage("nomnom_theme") private var theme = ThemeChoice.system.rawValue
 
+    init()
+    {
+        PurchasesService.configure()
+    }
+
     var body: some Scene {
         WindowGroup {
             Themed {

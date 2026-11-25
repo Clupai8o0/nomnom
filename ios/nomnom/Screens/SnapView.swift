@@ -247,7 +247,7 @@ struct SnapView: View
                         .accessibilityIdentifier("snap-type")
                     } else {
                         PressScale {
-                            router.replace(.meal(.describe))
+                            router.replaceMeal(.describe)
                         } label: {
                             T("Describe", .label, color: .white)
                                 .lineLimit(1)
@@ -386,12 +386,12 @@ struct SnapView: View
         switch mode {
         case .meal:
             if let photo {
-                router.replace(.meal(.photo(photo)))
+                router.replaceMeal(.photo(photo))
             } else {
-                router.replace(.meal(.describe))
+                router.replaceMeal(.describe)
             }
         case .scale:
-            router.replace(.weigh(photo: photo))
+            router.replaceWeigh(photo: photo)
         }
     }
 }
@@ -441,12 +441,12 @@ private struct SnapNoCamera: View
                 }
                 if mode == .scale {
                     NButton("Type it instead", kind: .soft) {
-                        router.replace(.weigh(photo: nil))
+                        router.replaceWeigh(photo: nil)
                     }
                     .accessibilityIdentifier("nocam-type")
                 } else {
                     NButton("Describe it instead", kind: .soft) {
-                        router.replace(.meal(.describe))
+                        router.replaceMeal(.describe)
                     }
                     .accessibilityIdentifier("nocam-describe")
                 }
@@ -495,9 +495,9 @@ private struct SnapNoCamera: View
         }
         switch mode {
         case .meal:
-            router.replace(.meal(.photo(original)))
+            router.replaceMeal(.photo(original))
         case .scale:
-            router.replace(.weigh(photo: original))
+            router.replaceWeigh(photo: original)
         }
     }
 }

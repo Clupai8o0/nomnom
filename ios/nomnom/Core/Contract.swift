@@ -350,3 +350,72 @@ struct SaveProfileRequest: Encodable
         try c.encode(applyTarget, forKey: .applyTarget)
     }
 }
+
+// MARK: account (/me, waitlist, delete)
+
+enum UserRole: String, Codable
+{
+    case USER, ADMIN
+}
+
+enum EntitlementSource: String, Codable
+{
+    case STORE, COMP, ADMIN
+}
+
+struct MeUser: Codable, Hashable
+{
+    var id: String
+    var email: String
+    var name: String?
+    var role: UserRole
+}
+
+struct MePlan: Codable, Hashable
+{
+    var plus: Bool
+    var source: EntitlementSource?
+    var expiresAt: String?
+}
+
+struct MeFeature: Codable, Hashable, Identifiable
+{
+    var key: String
+    var title: String
+    var blurb: String
+    var status: String
+    var unlocked: Bool
+    var joined: Bool
+
+    var id: String { key }
+}
+
+struct MeAiToday: Codable, Hashable
+{
+    var used: Int
+    var limit: Int?
+}
+
+/// GET /api/v1/me
+struct MeView: Codable, Hashable
+{
+    var user: MeUser
+    var plan: MePlan
+    var features: [MeFeature]
+    var aiToday: MeAiToday
+}
+
+struct DeleteAccountRequest: Encodable
+{
+    var confirm: String
+}
+
+struct WaitlistView: Decodable
+{
+    var joined: [String]
+}
+
+struct JoinWaitlistRequest: Encodable
+{
+    var feature: String
+}

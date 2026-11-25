@@ -65,7 +65,7 @@ struct RootView: View
             return
         }
         router.home()
-        router.push(.meal(.photo(photo)))
+        router.openMeal(.photo(photo))
     }
 
     /// `nomnom://settings`, `nomnom://snap?mode=scale`, `nomnom://edit/<id>`,
@@ -97,6 +97,10 @@ struct RootView: View
             return
         case ("edit", 2):
             route = .edit(mealId: segments[1])
+        case ("plus", 1):
+            route = .plus
+        case ("soon", 1):
+            route = .soon
         default:
             return
         }
@@ -122,6 +126,12 @@ struct RootView: View
             SettingsView()
         case .onboarding(let editing):
             OnboardingView(editing: editing)
+        case .plus:
+            PlusView()
+        case .soon:
+            SoonView()
+        case .consent(let after):
+            ConsentView(after: after)
         }
     }
 }

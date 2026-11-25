@@ -558,6 +558,11 @@ struct MealView: View
         guard case .photo(let url) = source else {
             return
         }
+        if AiConsent.value == false {
+            phase = .draft(typedDraft())
+            typing = true
+            return
+        }
         do {
             // The original came from the camera or library; make the 768 px
             // upload copy here, under "Getting the photo ready…".
@@ -602,6 +607,11 @@ struct MealView: View
     {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
+            return
+        }
+        if AiConsent.value == false {
+            phase = .draft(typedDraft())
+            typing = true
             return
         }
         phase = .reading(step: .looking)

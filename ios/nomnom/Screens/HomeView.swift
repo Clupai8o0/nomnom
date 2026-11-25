@@ -48,6 +48,7 @@ struct HomeView: View
                 if let today {
                     ProgressCard(progress: today.progress)
                     meals(today)
+                    comingTeaser
                 } else if failure == nil {
                     VStack(spacing: space(4)) {
                         RoundedRectangle(cornerRadius: Radius.card).fill(p.goldSoft).frame(height: 188)
@@ -95,6 +96,7 @@ struct HomeView: View
         let started = router.epoch
         do {
             try await store.refreshToday()
+            _ = try? await store.refreshMe()
             failure = nil
             checkOnboarding()
         } catch {
@@ -157,7 +159,7 @@ struct HomeView: View
     /// is worth, so the reward is visible before the tap.
     private func snapHero(xp: Int) -> some View
     {
-        PressScale { router.push(.snap(.meal)) } label: {
+        PressScale { router.openSnap(.meal) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
                     Icon.camera.image(36)
@@ -188,7 +190,7 @@ struct HomeView: View
         let weighIn = today?.weighIn
         let xp = XP.nextWeigh(today)
         let change = weighIn != nil ? changeText(today?.weekChangeKg) : nil
-        return PressScale { router.push(.snap(.scale)) } label: {
+        return PressScale { router.openSnap(.scale) } label: {
             HStack(spacing: space(3)) {
                 (weighIn != nil ? Icon.check : Icon.scale).image(22).foregroundStyle(p.ink)
                 if let weighIn {
@@ -304,5 +306,43 @@ struct HomeView: View
             .padding(.top, space(3))
         }
         .padding(.top, space(3))
+    }
+
+    @ViewBuilder
+    private var comingTeaser: some View
+    {
+        let waitlist = store.me?.features.filter { $0.status == "waitlist" } ?? []
+        let pending = waitlist.filter { !$0.joined }
+        if !pending.isEmpty {
+            PressScale { router.push(.soon) } label: {
+                HStack(spacing: space(4)) {
+                    HStack(spacing: -space(2)) {
+                        ForEach(Array(pending.prefix(3).enumerated()), id: \.element.id) { index, feature in
+                            FeatureGlyph.forKey(feature.key).image(20)
+                                .foregroundStyle(p.ink)
+                                .frame(width: 36, height: 36)
+                                .background(p.goldSoft, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                        .strokeBorder(p.surface, lineWidth: 3)
+                                }
+                                .zIndex(Double(3 - index))
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: space(1)) {
+                        T("Coming to nomnom", .label)
+                        T(pending.prefix(3).map(\.title).joined(separator: ", "), .small, muted: true)
+                    }
+                    Spacer(minLength: 0)
+                    ChevGlyph.image(20).foregroundStyle(p.inkMuted)
+                }
+                .padding(space(5))
+                .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+                .background(p.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                .lift(p, 1)
+            }
+            .accessibilityLabel("Coming to nomnom")
+            .accessibilityIdentifier("home-coming-soon")
+        }
     }
 }

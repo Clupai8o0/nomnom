@@ -62,4 +62,8 @@ enum StoreKey
     static let cookies = "nomnom_cookies"
     /// "1" once the user skipped onboarding for this sign-in.
     static let onboardingSkipped = "nomnom_onboarding_skipped"
+    /// "1" = allow Claude to read photos, "0" = type numbers instead.
+    static let aiConsent = "nomnom_ai_consent"
+    /// How they signed in: "apple", "google", or "email".
+    static let signInProvider = "nomnom_sign_in_provider"
 }

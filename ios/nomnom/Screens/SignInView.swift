@@ -1,8 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Sign in once; the session lasts 90 days and lives in the keychain.
-/// There is no sign-up: accounts are made on the server.
+/// Sign in or create an account; the session lasts 90 days in the keychain.
 struct SignInView: View
 {
     @Environment(\.palette) private var p
@@ -11,8 +10,10 @@ struct SignInView: View
     @Environment(\.webAuthenticationSession) private var webAuth
     @Environment(\.colorScheme) private var scheme
 
+    @State private var mode: Mode = .signIn
     @State private var email = ""
     @State private var password = ""
+    @State private var showPassword = false
     @State private var busy = false
     @State private var googleBusy = false
     @State private var appleBusy = false
@@ -20,43 +21,41 @@ struct SignInView: View
     @State private var problem: String?
     @FocusState private var field: Field?
 
+    private enum Mode
+    {
+        case signIn, signUp
+    }
+
     private enum Field
     {
         case email, password
+    }
+
+    private var passwordLeft: Int {
+        max(0, 12 - password.count)
+    }
+
+    private var canCreate: Bool {
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        return address.contains("@") && password.count >= 12
     }
 
     var body: some View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    AppTile(size: 64)
-                    T("nomnom", .display).padding(.top, space(6))
-                    T("Snap it. Log it. Keep the streak.", .body, muted: true).padding(.top, space(1))
-
-                    VStack(alignment: .leading, spacing: space(2)) {
-                        T("Email", .small, muted: true)
-                        TextField("", text: $email, prompt: Text("you@example.com").foregroundStyle(p.inkMuted))
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.emailAddress)
-                            .textContentType(.emailAddress)
-                            .submitLabel(.next)
-                            .focused($field, equals: .email)
-                            .onSubmit { field = .password }
-                            .modifier(InputStyle())
-                            .accessibilityLabel("Email")
-                            .accessibilityIdentifier("email")
-                        T("Password", .small, muted: true).padding(.top, space(2))
-                        SecureField("", text: $password)
-                            .textContentType(.password)
-                            .submitLabel(.go)
-                            .focused($field, equals: .password)
-                            .onSubmit { submit() }
-                            .modifier(InputStyle())
-                            .accessibilityLabel("Password")
-                            .accessibilityIdentifier("password")
+                    if mode == .signUp {
+                        T("Make your account", .display).padding(.top, space(2))
+                        T("So your streak follows you to a new phone.", .body, muted: true).padding(.top, space(1))
+                        socialBlock.padding(.top, space(8))
+                        orDivider.padding(.top, space(4))
+                        emailFields.padding(.top, space(4))
+                    } else {
+                        AppTile(size: 64)
+                        T("nomnom", .display).padding(.top, space(6))
+                        T("Snap it. Log it. Keep the streak.", .body, muted: true).padding(.top, space(1))
+                        emailFields.padding(.top, space(10))
                     }
-                    .padding(.top, space(10))
 
                     if let problem {
                         T(problem, .label, color: p.danger).padding(.top, space(3))
@@ -64,38 +63,148 @@ struct SignInView: View
 
                     Spacer(minLength: 0)
 
-                    NButton("Sign in", loading: busy) { submit() }
-                        .padding(.top, space(8))
-                        .accessibilityIdentifier("sign-in")
-                    // Each brand's own colours, per Apple's and Google's button rules.
-                    BrandButton("Continue with Apple", loading: appleBusy,
-                                fill: scheme == .dark ? .white : .black,
-                                ink: scheme == .dark ? .black : .white) {
-                        Image(systemName: "apple.logo").font(.system(size: 20, weight: .medium))
-                    } action: {
-                        signInWithApple()
+                    if mode == .signUp {
+                        NButton("Create account", loading: busy, disabled: !canCreate) { createAccount() }
+                            .padding(.top, space(8))
+                            .accessibilityIdentifier("signup-create")
+                        NButton("I already have one", kind: .ghost) { mode = .signIn; problem = nil }
+                            .padding(.top, space(2))
+                            .accessibilityIdentifier("signup-have-account")
+                    } else {
+                        NButton("Sign in", loading: busy) { submit() }
+                            .padding(.top, space(8))
+                            .accessibilityIdentifier("sign-in")
+                        socialBlock.padding(.top, space(3))
+                        NButton("Create an account", kind: .ghost) { mode = .signUp; problem = nil }
+                            .padding(.top, space(2))
+                            .accessibilityIdentifier("signup-open")
                     }
-                    .padding(.top, space(3))
-                    .accessibilityIdentifier("apple")
-                    BrandButton("Continue with Google", loading: googleBusy,
-                                fill: scheme == .dark ? Color(hex: 0x131314) : Color(hex: 0xF2F2F2),
-                                ink: scheme == .dark ? Color(hex: 0xE3E3E3) : Color(hex: 0x1F1F1F),
-                                stroke: scheme == .dark ? Color(hex: 0x8E918F) : nil) {
-                        Image("GoogleG").resizable().frame(width: 20, height: 20)
-                    } action: {
-                        google()
-                    }
-                    .padding(.top, space(3))
-                    .accessibilityIdentifier("google")
                 }
                 .padding(.horizontal, space(6))
-                .padding(.top, space(16))
+                .padding(.top, mode == .signUp ? space(8) : space(16))
                 .padding(.bottom, space(6))
                 .frame(minHeight: geo.size.height)
             }
         }
         .scrollDismissesKeyboard(.interactively)
         .background(p.ground.ignoresSafeArea())
+    }
+
+    private var orDivider: some View
+    {
+        HStack(spacing: space(3)) {
+            Rectangle().fill(p.sunk).frame(height: 1)
+            T("or with email", .small, muted: true)
+            Rectangle().fill(p.sunk).frame(height: 1)
+        }
+    }
+
+    @ViewBuilder
+    private var emailFields: some View
+    {
+        VStack(alignment: .leading, spacing: space(2)) {
+            if mode == .signUp {
+                T("Email", .label)
+            } else {
+                T("Email", .small, muted: true)
+            }
+            TextField("", text: $email, prompt: Text("you@example.com").foregroundStyle(p.inkMuted))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.emailAddress)
+                .textContentType(.emailAddress)
+                .submitLabel(.next)
+                .focused($field, equals: .email)
+                .onSubmit { field = .password }
+                .modifier(InputStyle())
+                .accessibilityLabel("Email")
+                .accessibilityIdentifier(mode == .signUp ? "signup-email" : "email")
+            if mode == .signUp {
+                T("Password", .label).padding(.top, space(2))
+            } else {
+                T("Password", .small, muted: true).padding(.top, space(2))
+            }
+            HStack {
+                Group {
+                    if showPassword {
+                        TextField("", text: $password)
+                    } else {
+                        SecureField("", text: $password)
+                    }
+                }
+                .textContentType(mode == .signUp ? .newPassword : .password)
+                .submitLabel(mode == .signUp ? .done : .go)
+                .focused($field, equals: .password)
+                .onSubmit {
+                    if mode == .signUp {
+                        createAccount()
+                    } else {
+                        submit()
+                    }
+                }
+                PressScale(haptic: false) { showPassword.toggle() } label: {
+                    T(showPassword ? "Hide" : "Show", .small, color: p.accent)
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityIdentifier(mode == .signUp ? "signup-show-password" : "show-password")
+            }
+            .modifier(InputStyle())
+            .accessibilityLabel("Password")
+            .accessibilityIdentifier(mode == .signUp ? "signup-password" : "password")
+            if mode == .signUp {
+                T(passwordLeft == 0
+                  ? "At least 12 characters."
+                  : "At least 12 characters. \(passwordLeft) to go.",
+                  .small, muted: true, numeric: true)
+            }
+        }
+    }
+
+    private var socialBlock: some View
+    {
+        VStack(spacing: space(3)) {
+            BrandButton("Continue with Apple", loading: appleBusy,
+                        fill: scheme == .dark ? .white : .black,
+                        ink: scheme == .dark ? .black : .white) {
+                Image(systemName: "apple.logo").font(.system(size: 20, weight: .medium))
+            } action: {
+                signInWithApple()
+            }
+            .accessibilityIdentifier(mode == .signUp ? "signup-apple" : "apple")
+            BrandButton("Continue with Google", loading: googleBusy,
+                        fill: scheme == .dark ? Color(hex: 0x131314) : Color(hex: 0xF2F2F2),
+                        ink: scheme == .dark ? Color(hex: 0xE3E3E3) : Color(hex: 0x1F1F1F),
+                        stroke: scheme == .dark ? Color(hex: 0x8E918F) : nil) {
+                Image("GoogleG").resizable().frame(width: 20, height: 20)
+            } action: {
+                google()
+            }
+            .accessibilityIdentifier(mode == .signUp ? "signup-google" : "google")
+        }
+    }
+
+    private func createAccount()
+    {
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canCreate else {
+            return
+        }
+        guard !anyBusy else {
+            return
+        }
+        let name = String(address.split(separator: "@").first ?? Substring(address))
+        busy = true
+        problem = nil
+        Task {
+            defer { busy = false }
+            do throws(Session.SignInError) {
+                try await Session.signUp(email: address, password: password, name: name)
+                password = ""
+                await signedIn()
+            } catch {
+                problem = Self.describe(error, signUp: true)
+            }
+        }
     }
 
     private func submit()
@@ -115,9 +224,9 @@ struct SignInView: View
             do throws(Session.SignInError) {
                 try await Session.signIn(email: address, password: password)
                 password = ""
-                signedIn()
+                await signedIn()
             } catch {
-                problem = Self.describe(error)
+                problem = Self.describe(error, signUp: false)
             }
         }
     }
@@ -144,11 +253,11 @@ struct SignInView: View
                     return
                 }
                 try Session.finishGoogle(back)
-                signedIn()
+                await signedIn()
             } catch .cancelled {
                 return
             } catch {
-                problem = Self.describe(error)
+                problem = Self.describe(error, signUp: mode == .signUp)
             }
         }
     }
@@ -172,7 +281,7 @@ struct SignInView: View
             } catch let error as ASAuthorizationError where error.code == .canceled {
                 return
             } catch let error as ASAuthorizationError where error.code == .unknown {
-                problem = Self.describe(.appleUnavailable)
+                problem = Self.describe(.appleUnavailable, signUp: mode == .signUp)
                 return
             } catch {
                 problem = "Apple sign-in didn't finish. Try again."
@@ -180,23 +289,22 @@ struct SignInView: View
             }
             do throws(Session.SignInError) {
                 try await Session.signInWithApple(idToken: result.idToken, nonce: result.nonce)
-                signedIn()
+                await signedIn()
             } catch {
-                problem = Self.describe(error)
+                problem = Self.describe(error, signUp: mode == .signUp)
             }
         }
     }
 
-    private func signedIn()
+    private func signedIn() async
     {
-        // A new sign-in is a new session, however the last one ended:
-        // reset the first-run check and the skip choice.
         Keychain.delete(StoreKey.onboardingSkipped)
         store.signedOut()
         router.didSignIn()
+        _ = try? await store.refreshMe()
     }
 
-    private static func describe(_ error: Session.SignInError) -> String
+    private static func describe(_ error: Session.SignInError, signUp: Bool) -> String
     {
         switch error {
         case .wrongPassword:
@@ -206,15 +314,19 @@ struct SignInView: View
         case .googleOff:
             return "Google sign-in isn't switched on yet."
         case .wrongGoogle:
-            return "That Google account isn't your nomnom account."
+            return signUp ? "Google sign-in didn't work. Try email instead." : "That Google account isn't your nomnom account."
         case .appleOff:
             return "Apple sign-in isn't switched on yet."
         case .wrongApple:
-            return "That Apple ID isn't your nomnom account. Share your email when Apple asks."
+            return signUp
+                ? "Apple sign-in didn't work. Try email instead."
+                : "That Apple ID isn't your nomnom account. Share your email when Apple asks."
         case .appleUnavailable:
             return "Apple sign-in isn't set up for this build yet."
         case .cancelled:
             return "Sign-in was cancelled."
+        case .accountExists:
+            return "That email already has an account. Sign in instead."
         case .other(let message):
             return message
         }

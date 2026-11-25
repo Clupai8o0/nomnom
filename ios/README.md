@@ -1,7 +1,7 @@
 # nomnom for iPhone (SwiftUI)
 
 A native port of the Expo app in `mobile/`. Same screens, same API (`/api/v1`),
-no third-party packages. iOS 17+.
+RevenueCat (SPM) for Plus; otherwise no third-party packages. iOS 17+.
 
 | | |
 |---|---|
@@ -9,7 +9,6 @@ no third-party packages. iOS 17+.
 | Open | `open ios/nomnom.xcodeproj`, pick your iPhone, Run |
 | Build (CLI) | `xcodebuild -project ios/nomnom.xcodeproj -scheme nomnom -destination 'generic/platform=iOS Simulator' build` |
 | API | `NOMNOM_API_URL` build setting, default `https://nomnom.clupai.com`. For the Mac's dev server: `NOMNOM_API_URL=http://<mac-ip>:3000` |
-| Skip sign-in (Debug, local server with `NOMNOM_DEV_ACTOR=1`) | launch argument `-nomnomDevSignedIn YES` |
 | Signing | paid team `QL7UNKBS7B` (profiles last a year), automatic, bundle ids `com.clupai.nomnom` and `com.clupai.nomnom.share`, app group `group.com.clupai.nomnom` |
 | TestFlight | `ios/testflight.sh` builds and signs an App Store `.ipa` in `/tmp/nomnom-testflight`; `ios/testflight.sh upload` also sends it. Needs the App Store Connect app record. Build number = UTC date + second of the day, so it always goes up |
 
@@ -20,7 +19,7 @@ no third-party packages. iOS 17+.
 | Google | `ASWebAuthenticationSession` through the Expo plugin's `expo-authorization-proxy`, the same flow as the Expo app (`Core/Session.swift`) |
 | Apple | Apple's native sheet (`Core/AppleSignIn.swift`), then the ID token goes to `sign-in/social`. The raw nonce goes to the server, its SHA-256 to Apple |
 | Apple setup | The entitlement is in `nomnom.entitlements` (the paid team carries it; without it Apple answers ASAuthorizationError 1000 and the button says "isn't set up for this build yet"). The server needs `APPLE_SIGN_IN=1`. No keys: it only checks Apple's ID token. The Android app has no Apple button |
-| Accounts | Neither one makes an account. Both find the seeded user by email, so on Apple's sheet choose "Share My Email", not "Hide My Email" |
+| Accounts | Sign-up is open (email, Google, Apple). Apple still needs a real email when it offers "Share My Email" |
 
 ## Layout
 
