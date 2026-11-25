@@ -126,7 +126,8 @@ export default function SignIn()
       await SecureStore.deleteItemAsync("nomnom_onboarding_skipped").catch(() => undefined);
       signedOut();
       const me = await refreshMe().catch(() => null);
-      if (me?.confirmEmail) {
+      // Skip the code only when the server says so; a failed /me still offers it.
+      if (me === null || me.confirmEmail) {
         router.replace("/confirm-email");
       } else {
         router.replace("/");

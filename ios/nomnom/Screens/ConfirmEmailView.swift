@@ -75,6 +75,8 @@ struct ConfirmEmailView: View
         }
         .scrollDismissesKeyboard(.interactively)
         .background(p.ground.ignoresSafeArea())
+        // A reply landing after Back must not navigate again.
+        .onDisappear { finished = true }
         .task {
             guard !started else {
                 return
@@ -129,7 +131,6 @@ struct ConfirmEmailView: View
             return
         }
         sending = true
-        problem = nil
         defer { sending = false }
         do {
             let reply = try await API.sendEmailCode()
@@ -137,13 +138,19 @@ struct ConfirmEmailView: View
                 await confirmed()
                 return
             }
+            // A failed send stays on screen until one really goes.
             if reply.sent {
                 code = ""
+                problem = nil
             }
             resendAt = reply.retryAfterSeconds > 0
                 ? Date().addingTimeInterval(TimeInterval(reply.retryAfterSeconds))
                 : nil
         } catch {
+            if error.status == 503 {
+                // The server already started its one-minute wait.
+                resendAt = Date().addingTimeInterval(60)
+            }
             fail(error)
         }
     }

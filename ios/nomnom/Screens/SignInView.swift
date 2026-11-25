@@ -346,8 +346,9 @@ struct SignInView: View
     {
         Keychain.delete(StoreKey.onboardingSkipped)
         store.signedOut()
+        // Skip the code only when the server says so; a failed /me still offers it.
         let me = try? await store.refreshMe()
-        if me?.confirmEmail == true {
+        if me == nil || me?.confirmEmail == true {
             withAnimation(.easeOut(duration: 0.2)) {
                 confirming = true
             }

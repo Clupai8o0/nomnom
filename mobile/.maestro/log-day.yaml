@@ -24,6 +24,19 @@ appId: com.clupai.nomnom
 - takeScreenshot: 01-sign-up
 - tapOn:
     id: "signup-submit"
+# With mail on, sign-up asks for the emailed code; this flow skips it.
+- extendedWaitUntil:
+    visible:
+      id: "confirm-email-later|tour-skip"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: "confirm-email-later"
+    commands:
+      - takeScreenshot: 01a-confirm-email
+      - tapOn:
+          id: "confirm-email-later"
 - extendedWaitUntil:
     visible:
       id: "tour-skip"

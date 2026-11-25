@@ -5,6 +5,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AppState,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -16,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, T } from "@/components/ui";
 import { ApiFailure } from "@/lib/api";
 import { confirmEmail, sendEmailCode } from "@/lib/launch";
+import { leaveToSignIn } from "@/lib/session";
 import { refreshMe, useAppState } from "@/lib/store";
 import { font, radius, space, usePalette } from "@/lib/theme";
 
@@ -42,7 +44,10 @@ export default function ConfirmEmailScreen()
 
   const [code, setCode] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  const [retryAfter, setRetryAfter] = useState(0);
+  // Absolute deadline, so time spent in the mail app still counts down.
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const retryAfter = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -61,24 +66,42 @@ export default function ConfirmEmailScreen()
     if (retryAfter <= 0) {
       return;
     }
-    const timer = setTimeout(() => setRetryAfter((n) => n - 1), 1000);
+    const timer = setTimeout(() => setNow(Date.now()), 1000);
     return () => clearTimeout(timer);
-  }, [retryAfter]);
+  }, [retryAfter, now]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        setNow(Date.now());
+      }
+    });
+    return () => sub.remove();
+  }, []);
 
   const finishSuccess = useCallback(async (): Promise<void> => {
     await refreshMe().catch(() => undefined);
+    // Left the screen meanwhile (Back): navigating now would pop the wrong screen.
+    if (!mounted.current) {
+      return;
+    }
     continueAfter(from);
   }, [from]);
 
   const requestCode = useCallback(async (): Promise<void> => {
     setSending(true);
-    setProblem(null);
     try {
       const sent = await sendEmailCode();
       if (!mounted.current) {
         return;
       }
-      setRetryAfter(sent.retryAfterSeconds);
+      setNow(Date.now());
+      setResendAt(Date.now() + sent.retryAfterSeconds * 1000);
+      // A failed send stays on screen until one really goes.
+      if (sent.sent) {
+        setCode("");
+        setProblem(null);
+      }
       if (sent.verified) {
         await finishSuccess();
         return;
@@ -86,6 +109,15 @@ export default function ConfirmEmailScreen()
     } catch (error) {
       if (!mounted.current) {
         return;
+      }
+      if (error instanceof ApiFailure && error.status === 401) {
+        void leaveToSignIn();
+        return;
+      }
+      if (error instanceof ApiFailure && error.status === 503) {
+        // The server already started its one-minute wait.
+        setNow(Date.now());
+        setResendAt(Date.now() + 60_000);
       }
       if (error instanceof ApiFailure && error.status === 0) {
         setProblem(error.message);
@@ -125,7 +157,14 @@ export default function ConfirmEmailScreen()
       if (!mounted.current) {
         return;
       }
-      setCode("");
+      // A lost reply keeps the digits so they can be sent again.
+      if (!(error instanceof ApiFailure && error.status === 0)) {
+        setCode("");
+      }
+      if (error instanceof ApiFailure && error.status === 401) {
+        void leaveToSignIn();
+        return;
+      }
       if (error instanceof ApiFailure && error.status === 0) {
         setProblem(error.message);
       } else if (error instanceof Error) {
@@ -188,10 +227,9 @@ export default function ConfirmEmailScreen()
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"}
-            maxLength={6}
             value={code}
             onChangeText={onCodeChange}
-            editable={!busy}
+            editable={!confirming}
             testID="confirm-email-code"
           />
         </View>
@@ -205,19 +243,27 @@ export default function ConfirmEmailScreen()
         <View style={{ flex: 1 }} />
 
         <Button
+          label="Confirm"
+          onPress={() => void submit(code)}
+          loading={confirming}
+          disabled={code.length !== 6 || confirming}
+          testID="confirm-email-submit"
+          style={{ marginTop: space(8) }}
+        />
+        <Button
           label={retryAfter > 0 ? `Send a new code (${retryAfter}s)` : "Send a new code"}
           kind="soft"
           onPress={() => void requestCode()}
           loading={sending}
           disabled={retryAfter > 0 || busy}
           testID="confirm-email-resend"
-          style={{ marginTop: space(8) }}
+          style={{ marginTop: space(2) }}
         />
         <Button
           label="Later"
           kind="ghost"
           onPress={() => continueAfter(from)}
-          disabled={busy}
+          disabled={confirming}
           testID="confirm-email-later"
           style={{ minHeight: 44 }}
         />
