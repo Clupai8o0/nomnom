@@ -319,6 +319,14 @@ export default function Settings()
             <T variant="label" testID="account-email">{me?.user.email ?? "—"}</T>
           </View>
         </View>
+        {me?.confirmEmail ? (
+          <SettingsRow
+            testID="account-confirm-email"
+            onPress={() => router.push({ pathname: "/confirm-email", params: { from: "settings" } })}
+          >
+            <T variant="label" style={{ flex: 1 }}>Confirm your email</T>
+          </SettingsRow>
+        ) : null}
         {revenueCatEnabled() || me?.plan.plus ? (
         <SettingsRow
           testID="account-plus"

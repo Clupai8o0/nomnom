@@ -123,7 +123,14 @@ export default function SignIn()
         }
         return;
       }
-      await landed();
+      await SecureStore.deleteItemAsync("nomnom_onboarding_skipped").catch(() => undefined);
+      signedOut();
+      const me = await refreshMe().catch(() => null);
+      if (me?.confirmEmail) {
+        router.replace("/confirm-email");
+      } else {
+        router.replace("/");
+      }
     } catch {
       setProblem("Can't reach nomnom. Check your connection.");
     } finally {
