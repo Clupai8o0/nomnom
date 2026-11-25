@@ -5,11 +5,13 @@
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useRef, useState, type ComponentRef, type ReactNode } from "react";
+import * as WebBrowser from "expo-web-browser";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppTile, GoogleG } from "@/components/Icon";
 import { Button, PressScale, T } from "@/components/ui";
 import { authClient } from "@/lib/auth";
+import { apiBase } from "@/lib/config";
 import { refreshMe, signedOut } from "@/lib/store";
 import { font, radius, space, usePalette, useScheme } from "@/lib/theme";
 
@@ -218,7 +220,16 @@ export default function SignIn()
             <T variant="small" muted numeric testID="signup-password-hint">
               {password.length >= 12 ? "At least 12 characters." : `At least 12 characters. ${need} to go.`}
             </T>
-          ) : null}
+          ) : (
+            <Pressable
+              onPress={() => void WebBrowser.openBrowserAsync(`${apiBase}/forgot-password`)}
+              accessibilityRole="button"
+              testID="signin-forgot"
+              style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center", marginTop: space(1) }}
+            >
+              <T variant="label" color={p.accent}>Forgot password?</T>
+            </Pressable>
+          )}
         </View>
 
         {problem ? <T variant="label" color={p.danger} style={{ marginTop: space(3) }} testID="signup-error">{problem}</T> : null}
