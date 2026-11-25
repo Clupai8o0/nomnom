@@ -11,7 +11,10 @@ route handlers validate and call one service function.
   Remove `disableSignUp` (email and both social providers) and the
   `databaseHooks.user.create.before → false` lock in `lib/auth.ts`.
 - Password minimum stays 12.
-- Email/password sign-ups stay unverified; no verification mail is sent.
+- Email/password sign-ups stay unverified until mailbox ownership is proved.
+  With `RESEND_API_KEY` and `MAIL_FROM`, sign-up sends a verification link to
+  `/verified`; delivery failure never blocks sign-up. Password reset links
+  last one hour, verify the mailbox on success and revoke existing sessions.
   Google/Apple can link to an unverified local email. When linking proves that
   email, atomically remove its password accounts and existing sessions, then
   mark it verified before Better Auth creates the new sign-in session.
@@ -27,6 +30,8 @@ route handlers validate and call one service function.
   hard-deletes the user row; every table cascades. Body
   `{ confirm: "DELETE" }`. Returns `{ ok: true }`. This is the one real delete
   in the app; meals are still soft-deleted everywhere else.
+  Before deletion, revoke stored Apple refresh tokens outside the transaction;
+  revocation failure never blocks deletion.
 
 ## 2. No fake paths
 
@@ -160,8 +165,16 @@ Phone API (`app/api/v1`, `jsonRoute`, wire types in `lib/contract.ts`):
 |---|---|---|
 | `GET /api/v1/me` | – | `MeView` |
 | `DELETE /api/v1/account` | `{ confirm: "DELETE" }` | `{ ok: true }` |
+| `POST /api/v1/apple/token` | `AppleTokenRequest`: `{ authorizationCode: string }` (trimmed, 1–4096 chars) | `AppleTokenResponse`: `{ ok: true; stored: boolean }` |
 | `GET /api/v1/waitlist` | – | `{ joined: FeatureKey[] }` |
 | `POST /api/v1/waitlist` | `{ feature: FeatureKey }` | `{ joined: FeatureKey[] }` (idempotent, uses the account email) |
+
+After native Apple sign-in, send the one-time authorization code to
+`/api/v1/apple/token`. The server exchanges it with Apple, checks the returned
+subject against the signed-in user's Apple account and stores its refresh
+token for deletion. `stored: false` means revocation is not configured or the
+user has no Apple account. Apple exchange failures use `INVALID_INPUT`;
+a mismatched subject uses `FORBIDDEN`.
 
 ```ts
 MeView = {
@@ -256,6 +269,8 @@ of truth: after a purchase, refetch `GET /me` (poll up to 10 s for the webhook).
 
 | Var | Where | Notes |
 |---|---|---|
+| `RESEND_API_KEY`, `MAIL_FROM` | Vercel | Resend key and verified sender; optional |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Vercel | Sign in with Apple key for token exchange and revocation; optional |
 | `NOMNOM_ADMIN_EMAILS` | Vercel | comma list, the owner's email |
 | `NOMNOM_AI_DAILY_LIMIT` | Vercel | default 60 |
 | `REVENUECAT_WEBHOOK_SECRET` | Vercel + RevenueCat dashboard | random 32+ chars |

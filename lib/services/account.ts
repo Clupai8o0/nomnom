@@ -1,4 +1,5 @@
 import { DeleteAccountRequest, type MeView } from "@/lib/contract";
+import { revokeAppleTokens } from "./apple";
 import { lockBillingFor } from "./billing";
 import { notFound } from "./errors";
 import { FEATURES, isAdmin, planForUser, type FeatureKey } from "./plans";
@@ -28,6 +29,11 @@ export async function getMe(actor: Actor): Promise<MeView>
 export async function deleteAccount(actor: Actor, input: DeleteAccountRequest): Promise<{ ok: true }>
 {
   DeleteAccountRequest.parse(input);
+  try {
+    await revokeAppleTokens(actor.userId);
+  } catch {
+    console.error("Apple token revocation failed.");
+  }
   const { db } = await import("@/lib/db");
   await db.$transaction(async (tx) => {
     // Same per-user lock as the RevenueCat webhook, so a renewal cannot
