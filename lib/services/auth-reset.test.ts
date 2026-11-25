@@ -98,4 +98,17 @@ describe("Better Auth password reset", () => {
     await expect(auth.api.sendVerificationEmail({ body: { email: "new@example.com" } })).rejects.toMatchObject({ body: { code: "VERIFICATION_EMAIL_NOT_ENABLED" } });
     expect(m.fetch).not.toHaveBeenCalled();
   });
+
+  it("answers 404 to email-link verification, even for a validly signed token", async () => {
+    const { auth } = await import("@/lib/auth");
+    const context = await auth.$context;
+    await context.adapter.create<User>({ model: "user", data: { email: "squat@example.com", name: "Squat", emailVerified: false, createdAt: new Date(), updatedAt: new Date() } });
+    const { createEmailVerificationToken } = await import("better-auth/api");
+    const token = await createEmailVerificationToken(context.secret, "squat@example.com");
+    for (const path of [`/verify-email?token=${token}`, "/send-verification-email"]) {
+      const response = await auth.handler(new Request(`http://localhost:3000/api/auth${path}`, path.startsWith("/send") ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "squat@example.com" }) } : {}));
+      expect(response.status).toBe(404);
+    }
+    expect(m.data.user.find((row) => row.email === "squat@example.com")?.emailVerified).toBe(false);
+  });
 });

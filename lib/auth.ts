@@ -44,6 +44,7 @@ export const auth = betterAuth({
   // No confirm-your-email link on sign-up: a mail scanner opening it would
   // verify a squatter's account and keep their password. A password reset
   // proves the mailbox instead, because it replaces the password.
+  disabledPaths: ["/verify-email", "/send-verification-email"],
   account: {
     accountLinking: {
       enabled: true,
