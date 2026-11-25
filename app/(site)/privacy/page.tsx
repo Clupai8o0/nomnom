@@ -34,10 +34,10 @@ export default function PrivacyPage()
         <p>Claude is an AI model made by Anthropic. It sees the photo or the words you type to describe a meal, and nothing else: not your name, email or history. Anthropic handles it under its commercial terms, which say it does not train its models on this data. It may keep it for a short time to check for misuse. The app asks before it sends your first photo, and you can log by typing numbers instead.</p>
 
         <h2>Where it&apos;s stored</h2>
-        <p>Your data lives in a Postgres database run by Neon in Sydney, Australia, and our server runs on Vercel in Sydney. The companies that help run nomnom are Vercel (hosting), Neon (database), Anthropic (reading photos), RevenueCat (subscriptions), and Apple and Google (sign-in and payments). Each gets only what its job needs.</p>
+        <p>Your data lives in a Postgres database run by Neon in Sydney, Australia, and our server runs on Vercel in Sydney. The companies that help run nomnom are Vercel (hosting), Neon (database), Anthropic (reading photos), RevenueCat (subscriptions), Resend (the emails that confirm your address or reset your password), and Apple and Google (sign-in and payments). Each gets only what its job needs.</p>
 
         <h2>Deletion</h2>
-        <p>Delete your account in the app under Settings, Account, Delete account, or <a href="/delete-account">follow these steps</a>. Everything goes at once: meals, weigh-ins, targets, setup answers and waitlist spots. Copies in our database backups are gone within 30 days. Deleting the account doesn&apos;t cancel a subscription; cancel that in your App Store or Google Play account.</p>
+        <p>Delete your account in the app under Settings, Account, Delete account, or <a href="/delete-account">follow these steps</a>. Everything goes at once: meals, weigh-ins, targets, setup answers and waitlist spots. If you signed in with Apple, we also tell Apple to end nomnom&apos;s access to your Apple ID. Copies in our database backups are gone within 30 days. Deleting the account doesn&apos;t cancel a subscription; cancel that in your App Store or Google Play account.</p>
 
         <h2>Your rights</h2>
         <p>You can ask for a copy of your data, ask us to correct it, or complain about how we handle it. Email us and we&apos;ll answer within 30 days. If you&apos;re in Australia and unhappy with our answer, you can contact the Office of the Australian Information Commissioner.</p>
