@@ -1,3 +1,21 @@
+# Email code step (26 Nov 2026, later)
+
+**Built, reviewed, merged locally at 9a58b289; NOT pushed** (a push to main deploys).
+- Spec: `docs/launch/email-code.md`. Server `lib/services/email-code.ts` and
+  `POST /api/v1/email/code|confirm` (Sol); Android `mobile/src/app/confirm-email.tsx`
+  (Cursor); iPhone `ios/nomnom/Screens/ConfirmEmailView.swift` (Antigravity).
+  `/me` gains `user.emailVerified` and `confirmEmail`.
+- Safe because the code works only from that account's own session; no Better
+  Auth `emailOTP` plugin. 5 tries per code, 1 send/min, 5 sends/24 h, 10-min life.
+  Stored in Better Auth's `verification` table, so no migration.
+- Checks: 358 server tests, tsc, eslint (server and mobile), iOS build.
+  Reviews: Codex high, Gemini 4 Neon, Grok 4.7; all findings fixed; Codex
+  re-review "No defects found." DeepSeek still out of balance.
+- Left: owner says go → merge into main and push (server deploys first; old app
+  builds ignore the new fields). Then new app builds. Needs Resend keys in
+  Vercel, or the step stays hidden (`confirmEmail` is false when mail is off).
+- Not run: on-device test with real mail (needs Resend keys).
+
 # Launch prep handoff (26 Nov 2026)
 
 **v2 is live.** `main` = 3047d9f4, deployed to production on Vercel
