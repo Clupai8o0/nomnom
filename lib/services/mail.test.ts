@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mailEnabled, resetMail, sendMail } from "./mail";
+import { codeMail, mailEnabled, resetMail, sendMail } from "./mail";
 import { sendResetPassword } from "./auth";
 
 const fetchMail = vi.fn();
@@ -16,6 +16,13 @@ afterEach(() => {
 });
 
 describe("mail", () => {
+  it("builds a code email with its lifetime and password recovery link", () => {
+    const mail = codeMail("000123", "https://nomnom.example/forgot-password");
+    expect(mail.subject).toBe("Your nomnom code: 000123");
+    expect(mail.text).toContain("000123");
+    expect(mail.text).toContain("10 minutes");
+    expect(mail.text).toContain("If you didn't make a nomnom account, someone typed your address. Ignore this, or take the account by resetting the password at https://nomnom.example/forgot-password.");
+  });
   it.each(["RESEND_API_KEY", "MAIL_FROM"])("stays off with a blank %s", async (key) => {
     vi.stubEnv(key, "  ");
     expect(mailEnabled()).toBe(false);

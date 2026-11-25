@@ -2,6 +2,7 @@ import { DeleteAccountRequest, type MeView } from "@/lib/contract";
 import { appleRefreshTokens, revokeAppleTokens } from "./apple";
 import { lockBillingFor } from "./billing";
 import { notFound } from "./errors";
+import { mailEnabled } from "./mail";
 import { FEATURES, isAdmin, planForUser, type FeatureKey } from "./plans";
 import { getWaitlist } from "./waitlist";
 import { aiUsageToday } from "./usage";
@@ -17,7 +18,8 @@ export async function getMe(actor: Actor): Promise<MeView>
   const plan = planForUser(user);
   const [{ joined }, aiToday] = await Promise.all([getWaitlist(actor), aiUsageToday(actor, isAdmin(user))]);
   return {
-    user: { id: user.id, email: user.email, name: user.name, role: user.role },
+    user: { id: user.id, email: user.email, name: user.name, role: user.role, emailVerified: user.emailVerified },
+    confirmEmail: !user.emailVerified && mailEnabled(),
     plan,
     features: (Object.keys(FEATURES) as FeatureKey[]).map((key) => ({
       key, ...FEATURES[key], unlocked: FEATURES[key].status === "plus" && plan.plus, joined: joined.includes(key),
@@ -43,6 +45,8 @@ export async function deleteAccount(actor: Actor, input: DeleteAccountRequest): 
     const tokens = await appleRefreshTokens(tx, actor.userId);
     // BillingEvent has a scalar userId in the fixed schema, so clear it explicitly.
     await tx.billingEvent.deleteMany({ where: { userId: actor.userId } });
+    // Verification has no user foreign key to cascade on deletion.
+    await tx.verification.deleteMany({ where: { identifier: `nomnom-email-code:${actor.userId}` } });
     await tx.user.deleteMany({ where: { id: actor.userId } });
     return tokens;
   }, { timeout: 30_000 });

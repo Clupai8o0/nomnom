@@ -32,3 +32,11 @@ export function resetMail(url: string): { subject: string; text: string }
     text: `Tap to choose a new password:\n\n${url}\n\nThe link works for one hour. If you didn't ask for this, ignore this email and your password stays the same.`,
   };
 }
+
+export function codeMail(code: string, forgotUrl: string): { subject: string; text: string }
+{
+  return {
+    subject: `Your nomnom code: ${code}`,
+    text: `Your nomnom code is ${code}. It works for 10 minutes.\n\nIf you didn't make a nomnom account, someone typed your address. Ignore this, or take the account by resetting the password at ${forgotUrl}.`,
+  };
+}

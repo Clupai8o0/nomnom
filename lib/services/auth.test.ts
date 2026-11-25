@@ -131,7 +131,7 @@ describe("password sessions crossing provider recovery", () => {
 describe("password changes", () => {
   it("blocks an unverified session before password updates or session revocation", async () => {
     const context = { path: "/change-password", body: { revokeOtherSessions: true }, context: { session: { user: { emailVerified: false } } } };
-    await expect(guardPasswordChange({}, context)).rejects.toMatchObject({ status: "FORBIDDEN" });
+    await expect(guardPasswordChange({}, context)).rejects.toMatchObject({ status: "FORBIDDEN", body: { message: "Confirm your email first." } });
     expect(m.transaction).not.toHaveBeenCalled();
   });
 
