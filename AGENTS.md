@@ -33,8 +33,8 @@ call one service. `lib/contract.ts` is the fixed wire contract shared with
   and a real sign-in. Each user gets `NOMNOM_AI_DAILY_LIMIT` reads (default 60)
   in any rolling 24 hours; admins are exempt.
 - **Anyone can make an account**: email and password, Google, or Apple (iPhone).
-  Email sign-ups are not verified (no mail is sent), so an email address alone
-  proves nothing: admin-by-email (`NOMNOM_ADMIN_EMAILS`) needs `emailVerified`,
+  Email sign-ups are not verified (no confirm link, on purpose), so an email
+  address alone proves nothing; a password reset (mail via Resend) proves it: admin-by-email (`NOMNOM_ADMIN_EMAILS`) needs `emailVerified`,
   and when Google or Apple signs in to an unverified account with the same
   email, the provider has proven it, so the password and old sessions are
   dropped (`lib/auth.ts`). Both apps use Google's redirect flow through

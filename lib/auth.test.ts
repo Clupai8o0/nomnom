@@ -48,22 +48,21 @@ describe("open sign-up", () => {
         "/sign-up/email": { window: 3600, max: 5 },
         "/sign-in/social": { window: 60, max: 10 },
         "/request-password-reset": { window: 3600, max: 5 },
-        "/send-verification-email": { window: 3600, max: 5 },
         "/reset-password": { window: 60, max: 10 },
       },
     });
   });
-  it("wires mail and reset hooks without requiring verification for sign-in", async () => {
+  it("wires reset hooks and sends no confirm link on sign-up", async () => {
     const { auth } = await import("./auth");
     const hooks = await import("./services/auth");
-    expect(auth.options.emailVerification).toMatchObject({ sendOnSignUp: true, sendOnSignIn: false, autoSignInAfterVerification: false, sendVerificationEmail: hooks.sendVerificationEmail });
+    expect(auth.options).not.toHaveProperty("emailVerification");
     expect(auth.options.emailAndPassword).not.toHaveProperty("requireEmailVerification", true);
     expect(auth.options.emailAndPassword?.sendResetPassword).toBe(hooks.sendResetPassword);
     expect(auth.options.emailAndPassword?.onPasswordReset).toBe(hooks.onPasswordReset);
   });
-  it("disables sign-up verification email when mail is not configured", async () => {
+  it("turns password reset off when mail is not configured", async () => {
     vi.stubEnv("MAIL_FROM", "  ");
     const { auth } = await import("./auth");
-    expect(auth.options.emailVerification?.sendOnSignUp).toBe(false);
+    expect(auth.options.emailAndPassword?.sendResetPassword).toBeUndefined();
   });
 });

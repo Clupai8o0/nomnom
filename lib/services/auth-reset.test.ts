@@ -13,9 +13,9 @@ vi.mock("better-auth/adapters/prisma", async () => {
 vi.mock("@better-auth/expo", () => ({ expo: () => ({ id: "expo" }) }));
 vi.mock("@/lib/db", () => {
   const tx = {
-    $queryRaw: vi.fn(), account: { findFirst: m.credential }, session: { deleteMany: m.sessions },
+    $queryRaw: vi.fn(), account: { findFirst: m.credential }, session: { deleteMany: m.sessions }, user: { update: m.update },
   };
-  return { db: { user: { update: m.update }, $transaction: (fn: (client: typeof tx) => unknown) => fn(tx) } };
+  return { db: { $transaction: (fn: (client: typeof tx) => unknown) => fn(tx) } };
 });
 
 beforeEach(() => {
@@ -75,6 +75,10 @@ describe("Better Auth password reset", () => {
     expect(await auth.api.resetPassword({ body: { token: resetToken, newPassword: password } })).toEqual({ status: true });
     expect(m.data.user[0].emailVerified).toBe(true);
     expect(m.update).toHaveBeenCalledExactlyOnceWith({ where: { id: user.id }, data: { emailVerified: true } });
+    // Sessions are cut before the account turns verified.
+    expect(m.sessions).toHaveBeenCalledExactlyOnceWith({ where: { userId: user.id } });
+    expect(m.sessions.mock.invocationCallOrder[0]).toBeLessThan(m.update.mock.invocationCallOrder[0]);
+    m.sessions.mockClear();
     expect(m.data.account.find((row) => row.providerId === "credential")).toMatchObject({ userId: user.id, accountId: user.id, issuer: "local:credential", password: expect.any(String) });
     expect(m.data.session).toHaveLength(0);
     const signedIn = await auth.api.signInEmail({ body: { email: user.email, password } });
@@ -86,20 +90,12 @@ describe("Better Auth password reset", () => {
     await expect(auth.api.resetPassword({ body: { token: resetToken, newPassword: password } })).rejects.toMatchObject({ status: "BAD_REQUEST" });
   });
 
-  it.each(["off", "failure"])("keeps real sign-up working when verification delivery is %s", async (mode) => {
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    if (mode === "off") {
-      vi.stubEnv("RESEND_API_KEY", "");
-    } else {
-      m.fetch.mockRejectedValue(new Error("private mail failure"));
-    }
+  it("sends no confirm link on sign-up and refuses to send one later", async () => {
     const { auth } = await import("@/lib/auth");
     const signedUp = await auth.api.signUpEmail({ body: { email: "new@example.com", name: "New", password: "a-safe-password-12345" } });
     expect(signedUp.user.emailVerified).toBe(false);
     expect(signedUp.token).toEqual(expect.any(String));
-    expect(m.fetch).toHaveBeenCalledTimes(mode === "off" ? 0 : 1);
-    if (mode === "failure") {
-      expect(log).toHaveBeenCalledWith("Verification email delivery failed.");
-    }
+    await expect(auth.api.sendVerificationEmail({ body: { email: "new@example.com" } })).rejects.toMatchObject({ body: { code: "VERIFICATION_EMAIL_NOT_ENABLED" } });
+    expect(m.fetch).not.toHaveBeenCalled();
   });
 });

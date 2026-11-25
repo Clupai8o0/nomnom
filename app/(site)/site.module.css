@@ -228,14 +228,7 @@
   border-color: var(--focus);
 }
 
-.passwordRow {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-right: 0.5rem;
-}
-
-.passwordRow .input {
+.passwordWrap .input {
   flex: 1;
   border: none;
   min-height: 42px;
@@ -244,13 +237,19 @@
   background: transparent;
 }
 
+.passwordWrap .input:focus-visible {
+  outline: none;
+}
+
 .passwordWrap {
   display: flex;
   align-items: center;
   border: 1px solid var(--border);
   border-radius: var(--radius-input);
   background: var(--card);
+  gap: 0.5rem;
   padding-left: 0.75rem;
+  padding-right: 0.25rem;
 }
 
 .passwordWrap:focus-within {
@@ -302,7 +301,7 @@
 
 @media (prefers-color-scheme: dark) {
   .btnPrimary {
-    color: var(--ink);
+    color: var(--ground);
   }
 }
 

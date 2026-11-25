@@ -3,7 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { expo } from "@better-auth/expo";
 import { authDb } from "@/lib/auth-db";
 import { baseUrl } from "@/lib/site";
-import { guardPasswordChange, onPasswordReset, securePasswordSession, secureProviderAccount, sendResetPassword, sendVerificationEmail, validateProviderUser, verifiedProviderProfile } from "@/lib/services/auth";
+import { guardPasswordChange, onPasswordReset, securePasswordSession, secureProviderAccount, sendResetPassword, validateProviderUser, verifiedProviderProfile } from "@/lib/services/auth";
 import { APPLE_BUNDLE_ID } from "@/lib/services/apple";
 import { mailEnabled } from "@/lib/services/mail";
 
@@ -41,12 +41,9 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     onPasswordReset,
   },
-  emailVerification: {
-    sendOnSignUp: mailEnabled(),
-    sendOnSignIn: false,
-    autoSignInAfterVerification: false,
-    sendVerificationEmail,
-  },
+  // No confirm-your-email link on sign-up: a mail scanner opening it would
+  // verify a squatter's account and keep their password. A password reset
+  // proves the mailbox instead, because it replaces the password.
   account: {
     accountLinking: {
       enabled: true,
@@ -93,7 +90,6 @@ export const auth = betterAuth({
       "/sign-up/email": { window: 3600, max: 5 },
       "/sign-in/social": { window: 60, max: 10 },
       "/request-password-reset": { window: 3600, max: 5 },
-      "/send-verification-email": { window: 3600, max: 5 },
       "/reset-password": { window: 60, max: 10 },
     },
   },

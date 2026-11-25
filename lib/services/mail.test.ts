@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mailEnabled, resetMail, sendMail, verificationMail } from "./mail";
-import { sendResetPassword, sendVerificationEmail } from "./auth";
+import { mailEnabled, resetMail, sendMail } from "./mail";
+import { sendResetPassword } from "./auth";
 
 const fetchMail = vi.fn();
 beforeEach(() => {
@@ -44,11 +44,7 @@ describe("mail", () => {
     await expect(sendMail({ to: "owner@example.com", subject: "Hello", text: "Hi" })).rejects.toThrow(/^Email delivery failed\.$/);
   });
 
-  it("builds the requested short emails", () => {
-    expect(verificationMail("https://example.com/verify")).toEqual({
-      subject: "Confirm your email for nomnom",
-      text: "Tap to confirm this is your email:\n\nhttps://example.com/verify\n\nIf you didn't make a nomnom account, ignore this email.",
-    });
+  it("builds the reset email", () => {
     expect(resetMail("https://example.com/reset")).toEqual({
       subject: "Reset your nomnom password",
       text: "Tap to choose a new password:\n\nhttps://example.com/reset\n\nThe link works for one hour. If you didn't ask for this, ignore this email and your password stays the same.",
@@ -58,29 +54,7 @@ describe("mail", () => {
 
 describe("auth mail", () => {
   const user = { email: "owner@example.com" };
-  const url = "https://nomnom.example/api/auth/verify-email?token=private-token&callbackURL=nomnom%3A%2F%2F";
-
-  it("rewrites only the verification callback to /verified", async () => {
-    await sendVerificationEmail({ user, url });
-    const message = JSON.parse(fetchMail.mock.calls[0][1].body);
-    const link = new URL(message.text.split("\n\n")[1]);
-    expect(link.origin + link.pathname).toBe("https://nomnom.example/api/auth/verify-email");
-    expect(link.searchParams.get("token")).toBe("private-token");
-    expect(link.searchParams.get("callbackURL")).toBe("/verified");
-  });
-
-  it("skips verification delivery when mail is off", async () => {
-    vi.stubEnv("MAIL_FROM", "");
-    await expect(sendVerificationEmail({ user, url })).resolves.toBeUndefined();
-    expect(fetchMail).not.toHaveBeenCalled();
-  });
-
-  it("catches verification delivery failures with a private, short log", async () => {
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    fetchMail.mockRejectedValue(new Error(`${url} ${user.email}`));
-    await expect(sendVerificationEmail({ user, url })).resolves.toBeUndefined();
-    expect(log).toHaveBeenCalledExactlyOnceWith("Verification email delivery failed.");
-  });
+  const url = "https://nomnom.example/api/auth/reset-password/private-token?callbackURL=%2Freset-password";
 
   it("sends reset mail and refuses it when mail is off", async () => {
     await sendResetPassword({ user, url });

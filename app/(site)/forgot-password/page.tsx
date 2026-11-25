@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { mailEnabled } from "@/lib/services/mail";
 import { ForgotPasswordForm } from "./forgot-password-form";
 import styles from "../site.module.css";
@@ -10,8 +11,10 @@ export const metadata: Metadata = {
 
 const EMAIL = "hello@nomnom.clupai.com";
 
-export default function ForgotPasswordPage()
+export default async function ForgotPasswordPage()
 {
+  // Read the mail settings per request, not once at build time.
+  await connection();
   const on = mailEnabled();
 
   return (

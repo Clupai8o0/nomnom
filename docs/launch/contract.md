@@ -12,9 +12,10 @@ route handlers validate and call one service function.
   `databaseHooks.user.create.before → false` lock in `lib/auth.ts`.
 - Password minimum stays 12.
 - Email/password sign-ups stay unverified until mailbox ownership is proved.
-  With `RESEND_API_KEY` and `MAIL_FROM`, sign-up sends a verification link to
-  `/verified`; delivery failure never blocks sign-up. Password reset links
-  last one hour, verify the mailbox on success and revoke existing sessions.
+  There is no confirm-your-email link: a mail scanner opening it would verify
+  a squatter's account and keep their password. With `RESEND_API_KEY` and
+  `MAIL_FROM`, password reset links last one hour; a reset revokes every
+  session under the user lock, then marks the email verified.
   Google/Apple can link to an unverified local email. When linking proves that
   email, atomically remove its password accounts and existing sessions, then
   mark it verified before Better Auth creates the new sign-in session.

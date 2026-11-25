@@ -25,14 +25,6 @@ export async function sendMail(message: MailMessage): Promise<void>
   }
 }
 
-export function verificationMail(url: string): { subject: string; text: string }
-{
-  return {
-    subject: "Confirm your email for nomnom",
-    text: `Tap to confirm this is your email:\n\n${url}\n\nIf you didn't make a nomnom account, ignore this email.`,
-  };
-}
-
 export function resetMail(url: string): { subject: string; text: string }
 {
   return {

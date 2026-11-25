@@ -20,7 +20,7 @@ export function ResetPasswordForm({ token }: { token: string })
   const [problem, setProblem] = useState<string | null>(null);
 
   const need = Math.max(0, 12 - password.length);
-  const ready = password.length >= 12;
+  const ready = password.length >= 12 && password.length <= 128;
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>)
   {
@@ -34,8 +34,12 @@ export function ResetPasswordForm({ token }: { token: string })
       const { error } = await authClient.resetPassword({ newPassword: password, token });
       if (!error) {
         setPhase("success");
-      } else if (error.status === 429 || !error.status || error.status >= 500) {
-        setProblem(error.status === 429 ? "Too many tries. Wait a little and try again." : "Couldn't change it. Check your connection and try again.");
+      } else if (error.status === 429) {
+        setProblem("Too many tries. Wait a little and try again.");
+      } else if (error.code === "PASSWORD_TOO_SHORT" || error.code === "PASSWORD_TOO_LONG") {
+        setProblem("Use 12 to 128 characters.");
+      } else if (!error.status || error.status >= 500) {
+        setProblem("Couldn't change it. Check your connection and try again.");
       } else {
         setPhase("expired");
       }
@@ -79,6 +83,7 @@ export function ResetPasswordForm({ token }: { token: string })
             onChange={(e) => setPassword(e.target.value)}
             required
             minLength={12}
+            maxLength={128}
           />
           <button type="button" className={styles.textBtn} onClick={() => setShow((on) => !on)}>
             {show ? "Hide" : "Show"}
