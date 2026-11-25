@@ -3,7 +3,9 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { expo } from "@better-auth/expo";
 import { authDb } from "@/lib/auth-db";
 import { baseUrl } from "@/lib/site";
-import { guardPasswordChange, securePasswordSession, secureProviderAccount, validateProviderUser, verifiedProviderProfile } from "@/lib/services/auth";
+import { guardPasswordChange, onPasswordReset, securePasswordSession, secureProviderAccount, sendResetPassword, sendVerificationEmail, validateProviderUser, verifiedProviderProfile } from "@/lib/services/auth";
+import { APPLE_BUNDLE_ID } from "@/lib/services/apple";
+import { mailEnabled } from "@/lib/services/mail";
 
 /**
  * Google can create accounts or sign in existing users. Off unless both
@@ -13,9 +15,6 @@ export function googleEnabled(): boolean
 {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
-
-/** The iPhone app's bundle ID: the audience of tokens from native Apple sign-in. */
-const APPLE_BUNDLE_ID = "com.clupai.nomnom";
 
 /**
  * Apple can create accounts, including Hide My Email private-relay addresses.
@@ -37,6 +36,16 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 12,
+    sendResetPassword: mailEnabled() ? sendResetPassword : undefined,
+    resetPasswordTokenExpiresIn: 3600,
+    revokeSessionsOnPasswordReset: true,
+    onPasswordReset,
+  },
+  emailVerification: {
+    sendOnSignUp: mailEnabled(),
+    sendOnSignIn: false,
+    autoSignInAfterVerification: false,
+    sendVerificationEmail,
   },
   account: {
     accountLinking: {
@@ -83,6 +92,9 @@ export const auth = betterAuth({
       "/sign-in/email": { window: 60, max: 5 },
       "/sign-up/email": { window: 3600, max: 5 },
       "/sign-in/social": { window: 60, max: 10 },
+      "/request-password-reset": { window: 3600, max: 5 },
+      "/send-verification-email": { window: 3600, max: 5 },
+      "/reset-password": { window: 60, max: 10 },
     },
   },
   session: {

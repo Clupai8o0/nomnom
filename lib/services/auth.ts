@@ -1,5 +1,31 @@
 import { APIError } from "@better-auth/core/error";
 import type { ValidateUserInfoSource, ValidateUserInfoResult } from "better-auth";
+import { mailEnabled, resetMail, sendMail, verificationMail } from "./mail";
+
+export async function sendVerificationEmail({ user, url }: { user: { email: string }; url: string }): Promise<void>
+{
+  if (!mailEnabled()) {
+    return;
+  }
+  try {
+    const link = new URL(url);
+    link.searchParams.set("callbackURL", "/verified");
+    await sendMail({ to: user.email, ...verificationMail(link.toString()) });
+  } catch {
+    console.error("Verification email delivery failed.");
+  }
+}
+
+export async function sendResetPassword({ user, url }: { user: { email: string }; url: string }): Promise<void>
+{
+  await sendMail({ to: user.email, ...resetMail(url) });
+}
+
+export async function onPasswordReset({ user }: { user: { id: string } }): Promise<void>
+{
+  const { db } = await import("@/lib/db");
+  await db.user.update({ where: { id: user.id }, data: { emailVerified: true } });
+}
 
 export function verifiedProviderProfile(profile: { email_verified?: unknown }): { emailVerified: true }
 {
@@ -67,7 +93,7 @@ export async function guardPasswordChange(_account: unknown, context: {
   // before Better Auth can revoke the owner's newly created social session.
   const revoke = (context?.body as { revokeOtherSessions?: unknown } | undefined)?.revokeOtherSessions;
   if (context?.path === "/change-password" && revoke === true && context.context.session?.user.emailVerified !== true) {
-    throw new APIError("FORBIDDEN", { code: "email_not_verified", message: "Verify your email with Google or Apple before signing out other sessions." });
+    throw new APIError("FORBIDDEN", { code: "email_not_verified", message: "Verify your email before signing out other sessions." });
   }
 }
 
