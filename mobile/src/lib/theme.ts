@@ -84,11 +84,11 @@ export const radius = { chip: 16, tag: 9, row: 16, card: 24, sheet: 32 } as cons
 /** 4-pt scale. */
 export const space = (n: number): number => n * 4;
 
-/** Light or dark, picked in settings. "system" follows the phone. */
+/** Light or dark, picked in settings. Light until the user picks; "system" follows the phone. */
 export type ThemeChoice = "system" | "light" | "dark";
 
 const THEME_KEY = "nomnom_theme";
-let choice: ThemeChoice = "system";
+let choice: ThemeChoice = "light";
 let loading: Promise<void> | null = null;
 let picked = false;
 let writes: Promise<void> = Promise.resolve();
@@ -115,8 +115,9 @@ export function loadThemeChoice(): Promise<void>
 {
   loading ??= SecureStore.getItemAsync(THEME_KEY).catch(() => null).then((saved) => {
     // A pick made while the read was in flight wins over the stored one.
-    if (!picked && (saved === "light" || saved === "dark")) {
-      apply(saved);
+    // Nothing saved means light; "system" is only ever an explicit pick.
+    if (!picked) {
+      apply(saved === "system" || saved === "dark" ? saved : "light");
     }
   });
   return loading;

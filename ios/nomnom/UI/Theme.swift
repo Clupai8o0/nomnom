@@ -87,7 +87,7 @@ extension EnvironmentValues
     }
 }
 
-/// Light or dark, picked in Settings. `.system` follows the phone.
+/// Light or dark, picked in Settings. Light until the user picks; `.system` follows the phone.
 enum ThemeChoice: String, CaseIterable
 {
     case system, light, dark
@@ -95,7 +95,7 @@ enum ThemeChoice: String, CaseIterable
     private static let key = "nomnom_theme"
 
     static var saved: ThemeChoice {
-        get { ThemeChoice(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .system }
+        get { ThemeChoice(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .light }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
     }
 

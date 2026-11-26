@@ -10,7 +10,7 @@ struct SettingsView: View
     @Environment(Router.self) private var router
     @Environment(AppStore.self) private var store
 
-    @AppStorage("nomnom_theme") private var themeRaw = ThemeChoice.system.rawValue
+    @AppStorage("nomnom_theme") private var themeRaw = ThemeChoice.light.rawValue
 
     @State private var text = ""
     @State private var profileView: ProfileView?
@@ -40,7 +40,7 @@ struct SettingsView: View
     ]
 
     private var themeChoice: ThemeChoice {
-        ThemeChoice(rawValue: themeRaw) ?? .system
+        ThemeChoice(rawValue: themeRaw) ?? .light
     }
 
     private var profile: Profile? { profileView?.profile }

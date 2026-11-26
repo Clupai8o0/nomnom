@@ -5,7 +5,7 @@ struct NomnomApp: App
 {
     @State private var router = Router()
     @State private var store = AppStore()
-    @AppStorage("nomnom_theme") private var theme = ThemeChoice.system.rawValue
+    @AppStorage("nomnom_theme") private var theme = ThemeChoice.light.rawValue
 
     init()
     {
