@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { AnalyzeMealRequest } from "@/lib/contract";
+import { AnalyzeMealRequest, LogMealRequest, UpdateMealRequest } from "@/lib/contract";
+import type { Meal as MealRow } from "@/lib/generated/prisma/client";
 import { estimateMeal } from "./ai";
-import { analyzeMeal, mealKcal, normalizeMealDraft } from "./meals";
+import { analyzeMeal, itemsSum, loggedKcal, mealKcal, normalizeMealDraft, toMeal, updatedKcal } from "./meals";
 
 vi.mock("./ai", () => ({ estimateMeal: vi.fn() }));
 vi.mock("./usage", () => ({ withAiUsage: (_actor: unknown, _kind: string, call: () => Promise<unknown>) => call() }));
@@ -16,6 +17,156 @@ const raw = {
 };
 
 const photo = { imageBase64: "a".repeat(100), mediaType: "image/jpeg" as const };
+const draft = { ...raw, questions: [{ ...raw.questions[0], id: "q1", defaultIndex: 0 }] };
+const logRequest: LogMealRequest = {
+  draft, choices: [1], kcalOverride: null,
+  occurredAt: "2026-12-08T01:00:00Z", clientRequestId: "meal-request-1",
+};
+const storedMeal: MealRow = {
+  id: "meal-1", userId: "user-1", title: "Chicken bowl", kcal: 820, estimateKcal: 720,
+  occurredAt: new Date(logRequest.occurredAt), localDate: new Date("2026-12-08T00:00:00Z"),
+  answers: [{ question: "Any extra sauce?", answer: "Extra sauce", kcalDelta: 100 }],
+  items: [{ name: "Chicken", kcal: 200 }], source: "PHOTO", clientRequestId: logRequest.clientRequestId,
+  deletedAt: null, createdAt: new Date(logRequest.occurredAt), updatedAt: new Date(logRequest.occurredAt),
+};
+
+describe.each([
+  { name: "LogMealRequest", schema: LogMealRequest, base: logRequest },
+  { name: "UpdateMealRequest", schema: UpdateMealRequest, base: {} },
+])("$name items", ({ schema, base }) => {
+  it("trims names and accepts zero and 5000 kcal", () => {
+    expect(schema.parse({ ...base, items: [{ name: "  Water  ", kcal: 0 }, { name: "Cake", kcal: 5000 }] }).items)
+      .toEqual([{ name: "Water", kcal: 0 }, { name: "Cake", kcal: 5000 }]);
+  });
+
+  it.each([
+    { name: "empty names", items: [{ name: "", kcal: 100 }] },
+    { name: "whitespace-only names", items: [{ name: " \n\t ", kcal: 100 }] },
+    { name: "over 5000 kcal", items: [{ name: "Cake", kcal: 5001 }] },
+    { name: "negative kcal", items: [{ name: "Cake", kcal: -1 }] },
+    { name: "fractional kcal", items: [{ name: "Cake", kcal: 1.5 }] },
+    { name: "more than 12 items", items: Array.from({ length: 13 }, () => ({ name: "Rice", kcal: 100 })) },
+  ])("rejects $name", ({ items }) => {
+    expect(schema.safeParse({ ...base, items }).success).toBe(false);
+  });
+
+  it("accepts omitted, empty and 12-item breakdowns", () => {
+    expect(schema.safeParse(base).success).toBe(true);
+    expect(schema.parse({ ...base, items: [] }).items).toEqual([]);
+    expect(schema.parse({ ...base, items: Array.from({ length: 12 }, () => ({ name: "Rice", kcal: 100 })) }).items)
+      .toHaveLength(12);
+  });
+});
+
+describe("UpdateMealRequest answers", () => {
+  it("accepts replacement and empty answers, dropping private deltas", () => {
+    expect(UpdateMealRequest.parse({ answers: storedMeal.answers })).toEqual({
+      answers: [{ question: "Any extra sauce?", answer: "Extra sauce" }],
+    });
+    expect(UpdateMealRequest.parse({ answers: [] })).toEqual({ answers: [] });
+  });
+});
+
+describe("itemsSum", () => {
+  it("sums every line and treats an empty breakdown as zero", () => {
+    expect(itemsSum([])).toBe(0);
+    expect(itemsSum([{ kcal: 180 }, { kcal: 0 }, { kcal: 220 }])).toBe(400);
+  });
+});
+
+describe("toMeal items", () => {
+  it("returns only public item and answer fields", () => {
+    expect(toMeal({ ...storedMeal, items: [{ name: "Chicken", kcal: 200, private: "ignored" }] })).toEqual({
+      id: storedMeal.id, title: storedMeal.title, kcal: 820, occurredAt: logRequest.occurredAt.replace("Z", ".000Z"),
+      localDate: "2026-12-08", answers: [{ question: "Any extra sauce?", answer: "Extra sauce" }],
+      items: [{ name: "Chicken", kcal: 200 }],
+    });
+  });
+
+  it.each([
+    { name: "legacy empty arrays", items: [] },
+    { name: "null", items: null },
+    { name: "a string", items: "junk" },
+    { name: "a number", items: 42 },
+    { name: "a boolean", items: false },
+    { name: "a non-array object", items: { name: "Chicken", kcal: 200 } },
+    { name: "only junk entries", items: [null, false, 42, "junk", [], {}, { name: "Chicken" }, { kcal: 200 }] },
+  ])("returns an empty breakdown for $name", ({ items }) => {
+    expect(toMeal({ ...storedMeal, items }).items).toEqual([]);
+  });
+
+  it("keeps valid entries and rejects non-numeric or non-finite kcal", () => {
+    expect(toMeal({ ...storedMeal, items: [
+      null, { name: 123, kcal: 200 }, { name: "Chicken", kcal: "200" },
+      { name: "Rice", kcal: Number.NaN }, { name: "Sauce", kcal: Number.POSITIVE_INFINITY },
+      { name: "Oil", kcal: Number.NEGATIVE_INFINITY }, { name: "Chicken", kcal: 200 }, { name: "Water", kcal: 0 },
+    ] }).items).toEqual([{ name: "Chicken", kcal: 200 }, { name: "Water", kcal: 0 }]);
+  });
+});
+
+describe("loggedKcal", () => {
+  it("keeps question deltas when items are omitted or unchanged", () => {
+    expect(loggedKcal(logRequest)).toBe(820);
+    expect(loggedKcal({ ...logRequest, items: draft.items })).toBe(820);
+  });
+
+  it("moves the total by the breakdown delta, including removing every item", () => {
+    expect(loggedKcal({ ...logRequest, items: [{ name: "Chicken", kcal: 350 }, { name: "Rice", kcal: 100 }] })).toBe(1070);
+    expect(loggedKcal({ ...logRequest, items: [] })).toBe(620);
+  });
+
+  it.each([0, 450])("lets override %i win over edited items", (kcalOverride) => {
+    expect(loggedKcal({ ...logRequest, items: [{ name: "Chicken", kcal: 1000 }], kcalOverride })).toBe(kcalOverride);
+  });
+
+  it("rounds and clamps the adjusted total", () => {
+    expect(loggedKcal({ ...logRequest, items: [{ name: "Chicken", kcal: 200.6 }] })).toBe(821);
+    expect(loggedKcal({ ...logRequest, items: [{ name: "Chicken", kcal: 5000 }, { name: "Rice", kcal: 5000 }] })).toBe(10_000);
+    expect(loggedKcal({ ...logRequest, draft: { ...draft, estimateKcal: 0 }, choices: [0], items: [] })).toBe(0);
+  });
+
+  it("applies item edits after the existing mealKcal bounds", () => {
+    expect(loggedKcal({ ...logRequest, draft: { ...draft, estimateKcal: 20_000 }, items: [] })).toBe(9800);
+  });
+
+  it("still validates choices and non-food drafts without an override", () => {
+    expect(() => loggedKcal({ ...logRequest, choices: [], items: [] }))
+      .toThrow(expect.objectContaining({ code: "INVALID_INPUT" }));
+    expect(() => loggedKcal({ ...logRequest, draft: { ...draft, isFood: false }, items: [] }))
+      .toThrow(expect.objectContaining({ code: "INVALID_INPUT" }));
+  });
+});
+
+describe("updatedKcal", () => {
+  it("preserves stored question deltas and subtracts the previous breakdown", () => {
+    expect(updatedKcal(storedMeal, { items: [{ name: "Chicken", kcal: 350 }, { name: "Rice", kcal: 100 }] })).toBe(1070);
+    expect(updatedKcal(storedMeal, { items: [] })).toBe(620);
+    expect(updatedKcal(storedMeal, { items: draft.items })).toBe(820);
+  });
+
+  it("leaves the total alone for title, answers or empty updates", () => {
+    expect(updatedKcal(storedMeal, { title: "Lunch" })).toBe(820);
+    expect(updatedKcal(storedMeal, { answers: [] })).toBe(820);
+    expect(updatedKcal(storedMeal, {})).toBe(820);
+  });
+
+  it.each([0, 450])("lets explicit kcal %i win over the breakdown delta", (kcal) => {
+    expect(updatedKcal(storedMeal, { kcal, items: [{ name: "Chicken", kcal: 5000 }] })).toBe(kcal);
+    expect(updatedKcal(storedMeal, { kcal })).toBe(kcal);
+  });
+
+  it("treats legacy or junk stored items as an empty breakdown", () => {
+    const items = [{ name: "Rice", kcal: 100 }];
+    expect(updatedKcal({ ...storedMeal, items: [] }, { items })).toBe(920);
+    expect(updatedKcal({ ...storedMeal, items: { unexpected: true } }, { items })).toBe(920);
+    expect(updatedKcal({ ...storedMeal, items: [{ name: "Chicken", kcal: 200 }, { name: "Oil", kcal: "500" }] }, { items })).toBe(720);
+  });
+
+  it("clamps the total between zero and 10000", () => {
+    expect(updatedKcal({ ...storedMeal, kcal: 50 }, { items: [] })).toBe(0);
+    expect(updatedKcal(storedMeal, { items: [{ name: "Chicken", kcal: 5000 }, { name: "Rice", kcal: 5000 }] })).toBe(10_000);
+  });
+});
 
 describe("AnalyzeMealRequest", () => {
   it.each([

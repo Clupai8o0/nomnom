@@ -42,6 +42,7 @@ model Meal {
   kcal            Int
   estimateKcal    Int
   answers         Json       @default("[]")
+  items           Json       @default("[]")
   source          MealSource
   clientRequestId String?
   deletedAt       DateTime?

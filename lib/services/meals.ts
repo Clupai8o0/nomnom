@@ -71,11 +71,36 @@ export function mealKcal(draft: MealDraft, choices: number[], override: number |
   return Math.min(10_000, Math.max(0, total));
 }
 
+export function itemsSum(items: { kcal: number }[]): number
+{
+  return items.reduce((sum, item) => sum + item.kcal, 0);
+}
+
+export function loggedKcal(req: LogMealRequest): number
+{
+  const kcal = mealKcal(req.draft, req.choices, req.kcalOverride);
+  if (req.kcalOverride !== null || req.items === undefined) {
+    return kcal;
+  }
+  return integer(kcal + itemsSum(req.items) - itemsSum(req.draft.items), 0, 10_000);
+}
+
+export function updatedKcal(stored: Pick<MealRow, "kcal" | "items">, req: UpdateMealRequest): number
+{
+  if (req.kcal !== undefined) {
+    return req.kcal;
+  }
+  if (req.items === undefined) {
+    return stored.kcal;
+  }
+  return integer(stored.kcal + itemsSum(req.items) - itemsSum(mealItems(stored.items)), 0, 10_000);
+}
+
 export function toMeal(row: MealRow): Meal
 {
   return {
     id: row.id, title: row.title, kcal: row.kcal, occurredAt: row.occurredAt.toISOString(),
-    localDate: fromDateColumn(row.localDate), answers: mealAnswers(row.answers),
+    localDate: fromDateColumn(row.localDate), answers: mealAnswers(row.answers), items: mealItems(row.items),
   };
 }
 
@@ -91,6 +116,17 @@ function mealAnswers(value: MealRow["answers"]): Meal["answers"]
   }) : [];
 }
 
+function mealItems(value: MealRow["items"]): Meal["items"]
+{
+  return Array.isArray(value) ? value.flatMap((item) => {
+    if (item && typeof item === "object" && "name" in item && "kcal" in item &&
+      typeof item.name === "string" && typeof item.kcal === "number" && Number.isFinite(item.kcal)) {
+      return [{ name: item.name, kcal: item.kcal }];
+    }
+    return [];
+  }) : [];
+}
+
 export async function logMeal(actor: Actor, request: LogMealRequest): Promise<LogMealResponse>
 {
   const req = LogMealRequest.parse(request);
@@ -98,11 +134,15 @@ export async function logMeal(actor: Actor, request: LogMealRequest): Promise<Lo
     (tx) => tx.meal.findFirst({ where: { userId: actor.userId, clientRequestId: req.clientRequestId, deletedAt: null } }),
     (tx) => {
       const occurredAt = notAhead(new Date(req.occurredAt));
-      const kcal = mealKcal(req.draft, req.choices, req.kcalOverride);
+      const kcal = loggedKcal(req);
+      const items = req.items ?? req.draft.items;
+      const itemsChanged = req.items !== undefined && (items.length !== req.draft.items.length ||
+        items.some((item, i) => item.name !== req.draft.items[i].name || item.kcal !== req.draft.items[i].kcal));
       return tx.meal.create({ data: {
         userId: actor.userId, occurredAt, localDate: toDateColumn(localDateFor(actor, occurredAt)),
         title: req.draft.title.trim().slice(0, 120) || "Meal", kcal, estimateKcal: req.draft.estimateKcal,
-        source: req.kcalOverride === null ? "PHOTO" : "MANUAL", clientRequestId: req.clientRequestId,
+        source: req.kcalOverride !== null || itemsChanged ? "MANUAL" : "PHOTO", clientRequestId: req.clientRequestId,
+        items: items.map(({ name, kcal }) => ({ name, kcal })),
         answers: req.draft.questions.map((q, i) => ({
           question: q.text, answer: q.options[req.choices[i]].label, kcalDelta: q.options[req.choices[i]].kcalDelta,
         })),
@@ -118,15 +158,22 @@ export async function updateMeal(actor: Actor, id: string, request: UpdateMealRe
     throw invalid("A meal needs a title.");
   }
   const { db } = await import("@/lib/db");
-  const result = await db.meal.updateManyAndReturn({
-    where: { id, userId: actor.userId, deletedAt: null },
-    data: { ...req, ...(req.title !== undefined ? { title: req.title.trim() } : {}),
-      ...(req.kcal !== undefined ? { source: "MANUAL" as const } : {}) },
+  const result = await db.$transaction(async (tx) => {
+    // Serialize item deltas with other edits, logging and deletion.
+    await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${actor.userId} FOR UPDATE`;
+    const where = { id, userId: actor.userId, deletedAt: null };
+    const stored = await tx.meal.findFirst({ where });
+    if (!stored) {
+      throw notFound("Meal");
+    }
+    return tx.meal.update({ where, data: {
+      ...(req.title !== undefined ? { title: req.title.trim() } : {}),
+      ...(req.kcal !== undefined || req.items !== undefined ? { kcal: updatedKcal(stored, req), source: "MANUAL" } : {}),
+      ...(req.items !== undefined ? { items: req.items.map(({ name, kcal }) => ({ name, kcal })) } : {}),
+      ...(req.answers !== undefined ? { answers: req.answers.map(({ question, answer }) => ({ question, answer })) } : {}),
+    } });
   });
-  if (!result[0]) {
-    throw notFound("Meal");
-  }
-  return toMeal(result[0]);
+  return toMeal(result);
 }
 
 export async function deleteMeal(actor: Actor, id: string): Promise<{ ok: true }>
