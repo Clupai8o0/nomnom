@@ -42,6 +42,13 @@ export default function EditMeal()
   const [reading, setReading] = useState(false);
   const [readProblem, setReadProblem] = useState<string | null>(null);
   const readSeq = useRef(0);
+  const readBusy = useRef(false);
+  /**
+   * The last total you typed (or the stored one) and the breakdown's sum at
+   * that moment. Item edits are measured from here, never from the clamped
+   * field, so a clamp or a cleared box can't drift the total.
+   */
+  const anchor = useRef({ kcal: meal?.kcal ?? 0, sum: itemsSum(meal?.items ?? []) });
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -65,23 +72,41 @@ export default function EditMeal()
   const changed = (title.trim() !== meal.title && title.trim().length > 0) || (validKcal && kcal !== meal.kcal)
     || itemsChanged || answers !== null;
 
-  /** A breakdown edit moves the total by the same amount, from whatever the total says now. */
+  /** A breakdown edit moves the total by the breakdown's net change since you last set the total. */
   function changeItems(next: DraftItem[]): void
   {
-    const from = validKcal ? kcal : meal!.kcal;
-    const moved = itemsSum(cleanItems(next)) - itemsSum(cleaned);
     setItems(next);
-    if (moved !== 0) {
-      setKcalText(String(Math.min(10_000, Math.max(0, from + moved))));
+    const total = anchor.current.kcal + itemsSum(cleanItems(next)) - anchor.current.sum;
+    setKcalText(String(Math.min(10_000, Math.max(0, total))));
+  }
+
+  function typeKcal(value: string): void
+  {
+    const digits = value.replace(/[^0-9]/g, "");
+    setKcalText(digits);
+    const typedKcal = Number.parseInt(digits, 10);
+    if (Number.isFinite(typedKcal) && typedKcal <= 10_000) {
+      anchor.current = { kcal: typedKcal, sum: itemsSum(cleaned) };
     }
   }
 
   async function readAgain(): Promise<void>
   {
     const trimmed = note.trim();
-    if (!trimmed || reading || busy !== null) {
+    // The ref, not state, stops a second tap that lands before the re-render.
+    if (!trimmed || readBusy.current || busy !== null) {
       return;
     }
+    readBusy.current = true;
+    try {
+      await readOnce(trimmed);
+    } finally {
+      readBusy.current = false;
+    }
+  }
+
+  async function readOnce(trimmed: string): Promise<void>
+  {
     const consent = await readAiConsent();
     if (consent === null) {
       router.push(consentRoute({ pathname: `/edit/${meal!.id}` }));
@@ -108,8 +133,12 @@ export default function EditMeal()
       setTitle(draft.title);
       setItems(draft.items);
       setKcalText(String(draft.estimateKcal));
-      setAnswers(draft.questions.map((q) => ({ question: q.text, answer: q.options[q.defaultIndex]?.label ?? "" }))
-        .filter((a) => a.answer !== ""));
+      anchor.current = { kcal: draft.estimateKcal, sum: itemsSum(cleanItems(draft.items)) };
+      // Cut to what the update accepts, so a long model label can't make Save fail.
+      setAnswers(draft.questions
+        .map((q) => ({ question: q.text.trim().slice(0, 200), answer: (q.options[q.defaultIndex]?.label ?? "").trim().slice(0, 60) }))
+        .filter((a) => a.question !== "" && a.answer !== "")
+        .slice(0, 3));
       setDescribing(false);
       setNote("");
     } catch (error) {
@@ -216,7 +245,7 @@ export default function EditMeal()
           <T variant="small" muted>Calories</T>
           <TextInput
             value={kcalText}
-            onChangeText={(value) => setKcalText(value.replace(/[^0-9]/g, ""))}
+            onChangeText={typeKcal}
             keyboardType="number-pad"
             maxLength={5}
             style={[input, styles.kcalInput]}
