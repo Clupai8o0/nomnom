@@ -10,7 +10,7 @@
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { timeOf } from "@/components/MealRow";
 import { Breakdown, cleanItems, itemsSum, sameItems, type DraftItem } from "@/components/Breakdown";
@@ -220,7 +220,7 @@ export default function EditMeal()
   const input = [styles.input, { backgroundColor: p.sunk, color: p.ink }];
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: p.ground }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: p.ground }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: insets.top + space(3), paddingHorizontal: space(5), paddingBottom: space(8), gap: space(4) }}

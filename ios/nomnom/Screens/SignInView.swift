@@ -59,55 +59,91 @@ struct SignInView: View
     private var form: some View
     {
         GeometryReader { geo in
+            // The scroll view runs under both bars, so measure the whole screen.
+            let screen = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
+            let art = lemonHeight(width: geo.size.width, screen: screen)
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if mode == .signUp {
-                        T("Make your account", .display).padding(.top, space(2))
-                        T("So your streak follows you to a new phone.", .body, muted: true).padding(.top, space(1))
-                        socialBlock.padding(.top, space(8))
-                        orDivider.padding(.top, space(4))
-                        emailFields.padding(.top, space(4))
-                    } else {
-                        AppTile(size: 64)
-                        T("nomnom", .display).padding(.top, space(6))
-                        T("Snap it. Log it. Keep the streak.", .body, muted: true).padding(.top, space(1))
-                        emailFields.padding(.top, space(10))
-                    }
+                VStack(spacing: 0) {
+                    lemonArt(width: geo.size.width, height: art)
+                    VStack(alignment: .leading, spacing: 0) {
+                        if mode == .signUp {
+                            T("Make your account", .display)
+                            T("So your streak follows you to a new phone.", .body, muted: true).padding(.top, space(1))
+                            socialBlock.padding(.top, space(8))
+                            orDivider.padding(.top, space(4))
+                            emailFields.padding(.top, space(4))
+                        } else {
+                            VStack(spacing: space(1)) {
+                                T("nomnom", .display)
+                                T("Snap it. Log it. Keep the streak.", .body, muted: true)
+                            }
+                            .frame(maxWidth: .infinity)
+                            emailFields.padding(.top, space(8))
+                        }
 
-                    if let problem {
-                        T(problem, .label, color: p.danger).padding(.top, space(3))
-                    }
+                        if let problem {
+                            T(problem, .label, color: p.danger).padding(.top, space(3))
+                        }
 
-                    Spacer(minLength: 0)
+                        Spacer(minLength: 0)
 
-                    if mode == .signUp {
-                        NButton("Create account", loading: busy, disabled: !canCreate) { createAccount() }
-                            .padding(.top, space(8))
-                            .accessibilityIdentifier("signup-create")
-                        NButton("I already have one", kind: .ghost, disabled: anyBusy) { mode = .signIn; showPassword = false; problem = nil }
-                            .padding(.top, space(2))
-                            .accessibilityIdentifier("signup-have-account")
-                    } else {
-                        NButton("Sign in", loading: busy) { submit() }
-                            .padding(.top, space(8))
-                            .accessibilityIdentifier("sign-in")
-                        socialBlock.padding(.top, space(3))
-                        NButton("Create an account", kind: .ghost, disabled: anyBusy) { mode = .signUp; showPassword = false; problem = nil }
-                            .padding(.top, space(2))
-                            .accessibilityIdentifier("signup-open")
+                        if mode == .signUp {
+                            NButton("Create account", loading: busy, disabled: !canCreate) { createAccount() }
+                                .padding(.top, space(8))
+                                .accessibilityIdentifier("signup-create")
+                            NButton("I already have one", kind: .ghost, disabled: anyBusy) { mode = .signIn; showPassword = false; problem = nil }
+                                .padding(.top, space(2))
+                                .accessibilityIdentifier("signup-have-account")
+                        } else {
+                            NButton("Sign in", loading: busy) { submit() }
+                                .padding(.top, space(4))
+                                .accessibilityIdentifier("sign-in")
+                            socialBlock.padding(.top, space(3))
+                            NButton("Create an account", kind: .ghost, disabled: anyBusy) { mode = .signUp; showPassword = false; problem = nil }
+                                .padding(.top, space(2))
+                                .accessibilityIdentifier("signup-open")
+                        }
                     }
+                    .padding(.horizontal, space(6))
+                    .padding(.top, mode == .signUp ? space(6) : space(2))
+                    .padding(.bottom, space(6) + geo.safeAreaInsets.bottom)
+                    .frame(minHeight: screen - art, alignment: .top)
                 }
-                .padding(.horizontal, space(6))
-                .padding(.top, mode == .signUp ? space(8) : space(16))
-                .padding(.bottom, space(6))
-                .frame(minHeight: geo.size.height)
             }
+            .ignoresSafeArea(.container, edges: [.top, .bottom])
         }
         .scrollDismissesKeyboard(.interactively)
         .background(p.ground.ignoresSafeArea())
         .sheet(item: $safari) { url in
             SafariSheet(url: url)
         }
+    }
+
+    /// The art block: tall on sign-in, a short strip on sign-up so the form fits.
+    private func lemonHeight(width: CGFloat, screen: CGFloat) -> CGFloat
+    {
+        // Only the bottom half of the lemon shows; the rest hangs off the top edge.
+        let half = (width * Self.lemonScale * Self.lemonAspect / 2).rounded()
+        return mode == .signUp ? min(half, (screen * 0.22).rounded()) : half
+    }
+
+    /// Height over width of the SignInLemon image.
+    private static let lemonAspect: CGFloat = 870 / 900
+
+    /// How much wider than the screen the lemon is.
+    private static let lemonScale: CGFloat = 1.2
+
+    /// A bitten lemon hanging off the top edge, nudged left so the bite stays in view.
+    private func lemonArt(width: CGFloat, height: CGFloat) -> some View
+    {
+        let side = (width * Self.lemonScale).rounded()
+        return Image("SignInLemon")
+            .resizable()
+            .frame(width: side, height: (side * Self.lemonAspect).rounded())
+            .offset(x: -(width * 0.05).rounded())
+            .frame(width: width, height: height, alignment: .bottom)
+            .clipped()
+            .accessibilityHidden(true)
     }
 
     private var orDivider: some View
