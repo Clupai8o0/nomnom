@@ -105,6 +105,16 @@ export const MealQuestion = z.object({
 export type MealQuestion = z.infer<typeof MealQuestion>;
 
 /**
+ * One line of a meal's breakdown, as the user may type it: "Idli ×3, 180".
+ * The total moves by however much an edit changes the sum of these lines.
+ */
+export const MealItem = z.object({
+  name: z.string().trim().min(1).max(60),
+  kcal: z.number().int().min(0).max(5000),
+});
+export type MealItem = z.infer<typeof MealItem>;
+
+/**
  * What the model saw. Not stored: the phone holds it while you answer, then
  * sends it back with your choices. `isFood: false` means the photo had no food
  * in it, and every other field is empty.
@@ -141,11 +151,16 @@ export type AnalyzeMealRequest = z.infer<typeof AnalyzeMealRequest>;
  * `choices[i]` is the option index picked for `draft.questions[i]`.
  * `kcalOverride` replaces the arithmetic when you type your own number.
  * `clientRequestId` makes a retried tap log once.
+ * `items` is the breakdown after you edited it, if you did. Without an
+ * override the total moves by (sum of `items`) − (sum of `draft.items`), so
+ * editing one line changes the total by that line's change and nothing else.
+ * It is stored as the meal's breakdown either way.
  */
 export const LogMealRequest = z.object({
   draft: MealDraft,
   choices: z.array(z.number().int().min(0)),
   kcalOverride: z.number().int().min(0).max(10_000).nullable(),
+  items: z.array(MealItem).max(12).optional(),
   occurredAt: z.string().datetime({ offset: true }),
   clientRequestId: z.string().min(8).max(64),
 });
@@ -158,13 +173,22 @@ export const Meal = z.object({
   occurredAt: z.string(),
   localDate: IsoDate,
   answers: z.array(z.object({ question: z.string(), answer: z.string() })),
+  /** The per-food breakdown. Empty for meals logged before it was stored. */
+  items: z.array(z.object({ name: z.string(), kcal: z.number().int() })),
 });
 export type Meal = z.infer<typeof Meal>;
 
-/** PATCH /api/v1/meals/:id — fix the title or the number. */
+/**
+ * PATCH /api/v1/meals/:id — fix the title, the number or the breakdown.
+ * `items` alone moves the total by the change in the breakdown's sum;
+ * `kcal` sent with it wins. `answers` replaces what is shown as "where the
+ * number came from", e.g. after the meal was estimated again from a note.
+ */
 export const UpdateMealRequest = z.object({
   title: z.string().min(1).max(120).optional(),
   kcal: z.number().int().min(0).max(10_000).optional(),
+  items: z.array(MealItem).max(12).optional(),
+  answers: z.array(z.object({ question: z.string().min(1).max(200), answer: z.string().min(1).max(60) })).max(3).optional(),
 });
 export type UpdateMealRequest = z.infer<typeof UpdateMealRequest>;
 
