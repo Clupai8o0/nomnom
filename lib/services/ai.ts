@@ -29,7 +29,8 @@ export type RawScale = z.infer<typeof RawScale>;
 export const MEAL_PROMPT = `This is a photo of something the user is about to eat or has just eaten in Australia.
 Estimate only what is visible, as pictured. Judge each portion from the plate, bowl, cutlery or packaging around it;
 a standard dinner plate is about 26 cm across. Do not assume restaurant or takeaway serving sizes unless the photo
-shows them. Use Australian products where relevant. For drinks, judge the volume from the glass, cup or can.
+shows them. Use Australian products where relevant. People in Australia cook and eat every cuisine, so name a dish by what
+it most likely is in its own cuisine (for example idli, momo, onigiri), not by a Western dish it resembles. For drinks, judge the volume from the glass, cup or can.
 A readable label or a known pack size beats these size rules.
 For each item, first estimate its weight in grams from its visible size, then convert to kcal with a typical energy
 density for that food as served.

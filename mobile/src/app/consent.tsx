@@ -19,12 +19,13 @@ function routeAfter(allowed: boolean, params: {
 }): void
 {
   const pathname = params.pathname ?? "/";
-  if (pathname === "/settings") {
-    // Opened from Settings with push: go back to it, don't stack a second one.
+  if (pathname === "/settings" || pathname.startsWith("/edit/")) {
+    // Opened with push from Settings or a meal being fixed: go back to it, so
+    // nothing typed there is lost and no second copy is stacked.
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace("/settings");
+      router.replace(pathname === "/settings" ? "/settings" : "/");
     }
     return;
   }

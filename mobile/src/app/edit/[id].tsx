@@ -1,18 +1,25 @@
 /**
- * Fix a logged meal: its name, its number, or remove it. What you answered
- * when you logged it is shown so you can see where the number came from.
+ * Fix a logged meal: its name, its number, its breakdown, or remove it.
+ * Fixing one food moves the total by that food's change. "Describe it" reads
+ * the meal again with your words ("these are idlis"), using the photo kept on
+ * the phone when there is one, and fills in the new guess for you to save.
+ * What you answered when you logged it is shown so you can see where the
+ * number came from.
  */
 
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { timeOf } from "@/components/MealRow";
+import { Breakdown, cleanItems, itemsSum, sameItems, type DraftItem } from "@/components/Breakdown";
 import { Button, IconButton, T } from "@/components/ui";
-import { ApiFailure, api } from "@/lib/api";
+import { ApiFailure, api, type AnalyzeMealRequest } from "@/lib/api";
+import type { UpdateMealRequest } from "../../../../lib/contract";
+import { consentRoute, readAiConsent } from "@/lib/consent";
 import { useHoldWhile } from "@/lib/hold";
-import { dropMealPhoto, mealPhotoUri } from "@/lib/photos";
+import { dropMealPhoto, mealPhotoUri, prepareForUpload } from "@/lib/photos";
 import { mealChanged, mealRemoved, refreshToday, useAppState } from "@/lib/store";
 import { font, radius, space, usePalette } from "@/lib/theme";
 import { leaveToSignIn } from "@/lib/session";
@@ -27,6 +34,14 @@ export default function EditMeal()
 
   const [title, setTitle] = useState(meal?.title ?? "");
   const [kcalText, setKcalText] = useState(meal ? String(meal.kcal) : "");
+  // Meals logged before the breakdown was stored have none; old cached data may lack the field.
+  const [items, setItems] = useState<DraftItem[]>(() => meal?.items ?? []);
+  const [answers, setAnswers] = useState<{ question: string; answer: string }[] | null>(null);
+  const [note, setNote] = useState("");
+  const [describing, setDescribing] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [readProblem, setReadProblem] = useState<string | null>(null);
+  const readSeq = useRef(0);
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -44,7 +59,73 @@ export default function EditMeal()
   const photo = mealPhotoUri(meal.id);
   const kcal = Number.parseInt(kcalText, 10);
   const validKcal = Number.isFinite(kcal) && kcal >= 0 && kcal <= 10_000;
-  const changed = (title.trim() !== meal.title && title.trim().length > 0) || (validKcal && kcal !== meal.kcal);
+  const storedItems = meal.items ?? [];
+  const cleaned = cleanItems(items);
+  const itemsChanged = !sameItems(cleaned, storedItems);
+  const changed = (title.trim() !== meal.title && title.trim().length > 0) || (validKcal && kcal !== meal.kcal)
+    || itemsChanged || answers !== null;
+
+  /** A breakdown edit moves the total by the same amount, from whatever the total says now. */
+  function changeItems(next: DraftItem[]): void
+  {
+    const from = validKcal ? kcal : meal!.kcal;
+    const moved = itemsSum(cleanItems(next)) - itemsSum(cleaned);
+    setItems(next);
+    if (moved !== 0) {
+      setKcalText(String(Math.min(10_000, Math.max(0, from + moved))));
+    }
+  }
+
+  async function readAgain(): Promise<void>
+  {
+    const trimmed = note.trim();
+    if (!trimmed || reading || busy !== null) {
+      return;
+    }
+    const consent = await readAiConsent();
+    if (consent === null) {
+      router.push(consentRoute({ pathname: `/edit/${meal!.id}` }));
+      return;
+    }
+    if (consent === "denied") {
+      setReadProblem("Reading is off. Turn it on in Settings, or fix the foods by hand.");
+      return;
+    }
+    const mine = ++readSeq.current;
+    setReading(true);
+    setReadProblem(null);
+    try {
+      const req: AnalyzeMealRequest = photo ? { ...(await prepareForUpload(photo)).input, note: trimmed } : { note: trimmed };
+      const draft = await api.analyzeMeal(req);
+      if (mine !== readSeq.current) {
+        return;
+      }
+      if (!draft.isFood) {
+        setReadProblem("That doesn’t sound like food. Try different words.");
+        return;
+      }
+      // The new guess as pictured: each question at its "as pictured" answer, ready to save or tweak.
+      setTitle(draft.title);
+      setItems(draft.items);
+      setKcalText(String(draft.estimateKcal));
+      setAnswers(draft.questions.map((q) => ({ question: q.text, answer: q.options[q.defaultIndex]?.label ?? "" }))
+        .filter((a) => a.answer !== ""));
+      setDescribing(false);
+      setNote("");
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) {
+        void leaveToSignIn();
+        return;
+      }
+      if (mine === readSeq.current) {
+        setReadProblem(error instanceof Error ? error.message : "Couldn’t read that.");
+      }
+    } finally {
+      if (mine === readSeq.current) {
+        setReading(false);
+      }
+    }
+  }
 
   async function run(kind: "save" | "delete", action: () => Promise<unknown>): Promise<void>
   {
@@ -71,12 +152,22 @@ export default function EditMeal()
     if (!meal) {
       return;
     }
-    const patch: { title?: string; kcal?: number } = {};
+    const patch: UpdateMealRequest = {};
     if (title.trim() && title.trim() !== meal.title) {
       patch.title = title.trim();
     }
     if (validKcal && kcal !== meal.kcal) {
       patch.kcal = kcal;
+    }
+    if (itemsChanged) {
+      patch.items = cleaned;
+      // The total on screen already carries the breakdown's change; send it so the server can't drift from it.
+      if (validKcal) {
+        patch.kcal = kcal;
+      }
+    }
+    if (answers !== null) {
+      patch.answers = answers;
     }
     void run("save", async () => mealChanged(await api.updateMeal(meal.id, patch)));
   }
@@ -133,9 +224,46 @@ export default function EditMeal()
           />
         </View>
 
-        {meal.answers.length > 0 ? (
+        <Breakdown items={items} onChange={changeItems} disabled={busy !== null || reading} testID="edit-items" />
+
+        {describing ? (
+          <View style={{ gap: space(3), marginTop: space(2) }}>
+            <TextInput
+              autoFocus
+              value={note}
+              onChangeText={setNote}
+              placeholder="e.g. these are idlis, 3 of them, with sambar"
+              placeholderTextColor={p.inkMuted}
+              multiline
+              maxLength={500}
+              editable={!reading && busy === null}
+              style={[styles.noteInput, { backgroundColor: p.sunk, color: p.ink }]}
+              testID="edit-note"
+            />
+            {readProblem ? <T variant="label" color={p.danger}>{readProblem}</T> : null}
+            <Button
+              label="Estimate again"
+              onPress={() => void readAgain()}
+              loading={reading}
+              disabled={reading || busy !== null || !note.trim()}
+              testID="edit-note-go"
+            />
+          </View>
+        ) : (
+          <Button
+            label="Not right? Describe it"
+            kind="soft"
+            icon="sparkle"
+            onPress={() => setDescribing(true)}
+            disabled={busy !== null}
+            style={{ alignSelf: "flex-start", minHeight: 48, marginTop: space(2) }}
+            testID="edit-describe"
+          />
+        )}
+
+        {(answers ?? meal.answers).length > 0 ? (
           <View style={{ gap: space(1), marginTop: space(2) }}>
-            {meal.answers.map((answer) => (
+            {(answers ?? meal.answers).map((answer) => (
               <T key={answer.question} variant="small" muted>
                 {answer.question} <T variant="small">{answer.answer}</T>
               </T>
@@ -147,7 +275,7 @@ export default function EditMeal()
       </ScrollView>
 
       <View style={{ paddingHorizontal: space(5), paddingBottom: insets.bottom + space(4), gap: space(2) }}>
-        <Button label="Save" icon="check" onPress={save} disabled={!changed || busy !== null} loading={busy === "save"} testID="edit-save" />
+        <Button label="Save" icon="check" onPress={save} disabled={!changed || busy !== null || reading} loading={busy === "save"} testID="edit-save" />
         <Button
           label={confirmDelete ? "Tap again to remove" : "Remove meal"}
           kind="danger"
@@ -168,4 +296,12 @@ const styles = StyleSheet.create({
   input: { minHeight: 56, borderRadius: radius.row, paddingHorizontal: space(4) },
   titleInput: { fontFamily: font.bodySemi, fontSize: 17 },
   kcalInput: { fontFamily: font.display, fontSize: 28, width: 160 },
+  noteInput: {
+    borderRadius: radius.row,
+    padding: space(4),
+    fontFamily: font.body,
+    fontSize: 17,
+    minHeight: 96,
+    textAlignVertical: "top",
+  },
 });

@@ -17,7 +17,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Chip, IconButton, PressScale, T } from "@/components/ui";
+import { Breakdown, cleanItems, itemsSum, sameItems, type DraftItem } from "@/components/Breakdown";
+import { Button, Chip, IconButton, T } from "@/components/ui";
 import { ApiFailure, api, nowWithOffset, requestId, type AnalyzeMealRequest, type MealDraft } from "@/lib/api";
 import type { LogMealRequest, PhotoInput } from "../../../lib/contract";
 import { rejectedForSure, useHoldWhile } from "@/lib/hold";
@@ -95,6 +96,8 @@ export default function MealScreen()
   const [typed, setTyped] = useState("");
   const [note, setNote] = useState("");
   const [showDetails, setShowDetails] = useState(false);
+  /** The breakdown as you edited it; null while it is still the model's. */
+  const [items, setItems] = useState<DraftItem[] | null>(null);
   const [reEstimating, setReEstimating] = useState(false);
   const [reEstimateError, setReEstimateError] = useState<string | null>(null);
   const [fromDescribe, setFromDescribe] = useState(false);
@@ -152,6 +155,7 @@ export default function MealScreen()
   function applyDraft(draft: MealDraft, described: boolean): void
   {
     setFromDescribe(described);
+    setItems(null);
     setChoices(draft.questions.map((q) => q.defaultIndex));
     setPhase({ kind: "draft", draft });
   }
@@ -221,6 +225,7 @@ export default function MealScreen()
           setPhase({ kind: "notFood" });
           return;
         }
+        setItems(null);
         setChoices(draft.questions.map((q) => q.defaultIndex));
         setPhase({ kind: "draft", draft });
       } catch (error) {
@@ -318,6 +323,16 @@ export default function MealScreen()
   const typedKcal = typed.trim() === "" ? null : Number.parseInt(typed, 10);
   const override = typing && typedKcal !== null && Number.isFinite(typedKcal) ? typedKcal : null;
 
+  const shownItems: DraftItem[] = items ?? draft?.items ?? [];
+  // Only a real change is sent, so an untouched breakdown logs exactly as before.
+  const editedItems = useMemo(() => {
+    if (!draft || items === null) {
+      return null;
+    }
+    const clean = cleanItems(items);
+    return sameItems(clean, draft.items) ? null : clean;
+  }, [draft, items]);
+
   const kcal = useMemo(() => {
     if (!draft) {
       return 0;
@@ -326,8 +341,11 @@ export default function MealScreen()
       return override;
     }
     const delta = draft.questions.reduce((sum, q, i) => sum + (q.options[choices[i] ?? q.defaultIndex]?.kcalDelta ?? 0), 0);
-    return Math.max(0, draft.estimateKcal + delta);
-  }, [draft, choices, override]);
+    const base = Math.min(10_000, Math.max(0, draft.estimateKcal + delta));
+    // Fixing one food moves the total by that food's change, the same sum the server does.
+    const moved = editedItems ? itemsSum(editedItems) - itemsSum(draft.items) : 0;
+    return Math.min(10_000, Math.max(0, base + moved));
+  }, [draft, choices, override, editedItems]);
 
   const canLog = draft !== null && !(typing && override === null) && kcal <= 10_000 && !reEstimating;
 
@@ -352,6 +370,7 @@ export default function MealScreen()
       draft,
       choices: draft.questions.map((q, i) => choices[i] ?? q.defaultIndex),
       kcalOverride: override,
+      ...(editedItems ? { items: editedItems } : {}),
       occurredAt: nowWithOffset(),
       clientRequestId: requestId(),
     };
@@ -511,14 +530,14 @@ export default function MealScreen()
               <T variant="label" muted style={{ marginLeft: space(2), marginBottom: space(2) }}>kcal</T>
             </View>
             {uri && !typing && !showDetails && !locked && !saving ? (
-              <PressScale
+              <Button
+                label="Not right? Describe it"
+                kind="soft"
+                icon="sparkle"
                 onPress={() => setShowDetails(true)}
-                accessibilityLabel="Add details"
                 style={styles.addDetails}
                 testID="meal-add-details"
-              >
-                <T variant="label" color={p.accent}>Add details</T>
-              </PressScale>
+              />
             ) : null}
             {uri && showDetails && !locked ? (
               <View
@@ -536,7 +555,8 @@ export default function MealScreen()
                     }, 250);
                   }}
                   onChangeText={setNote}
-                  placeholder="e.g. cooked in butter, ate about half"
+                  autoFocus
+                  placeholder="e.g. these are idlis, 3 of them, with sambar"
                   placeholderTextColor={p.inkMuted}
                   multiline
                   maxLength={500}
@@ -561,11 +581,6 @@ export default function MealScreen()
                 onPress={() => setPhase({ kind: "describe" })}
                 style={{ marginTop: space(3), alignSelf: "flex-start", paddingHorizontal: 0 }}
               />
-            ) : null}
-            {draft.items.length > 0 && override === null ? (
-              <T variant="small" muted>
-                {draft.items.map((item) => `${item.name} ${item.kcal}`).join("  ·  ")}
-              </T>
             ) : null}
 
             {locked ? (
@@ -597,6 +612,10 @@ export default function MealScreen()
                 </View>
               ))
               : null}
+
+            {override === null && !typing && (uri || fromDescribe) ? (
+              <Breakdown items={shownItems} onChange={setItems} disabled={locked || saving || reEstimating} testID="meal-items" />
+            ) : null}
 
             {typing ? (
               <View style={{ marginTop: space(6), gap: space(2) }}>
@@ -677,10 +696,5 @@ const styles = StyleSheet.create({
     minHeight: 96,
     textAlignVertical: "top",
   },
-  addDetails: {
-    marginTop: space(2),
-    minHeight: 44,
-    justifyContent: "center",
-    alignSelf: "flex-start",
-  },
+  addDetails: { marginTop: space(3), alignSelf: "flex-start", minHeight: 48 },
 });
