@@ -167,9 +167,47 @@ Nothing is committed yet. Read `PLAN.md` and `AGENTS.md` first.
    `localDate` in the migration (DST fall-back day only).
 5. Better Auth: `@better-auth/utils` is pinned to 0.4.2 in `mobile/` (core's
    exact peer; better-call keeps its own 0.5.1). Sign-in is untested on a device.
-6. Owner steps before merge (on the checklist): Neon backup branch, confirm
-   Vercel preview env does not point at the prod DB, `ANTHROPIC_API_KEY` on
-   Vercel, commit and merge, EAS build.
+6. **Deployed 14 Nov 2026 10:44.** v2 is `29c385b` on main, live at
+   https://nomnom.clupai.com/api/v1 (401 without sign-in; migrations applied).
+   - Neon backup of the old prod: branch `backup-pre-v2-2026-11-14`. Prod held
+     1 user and 0 meals, weights, targets or waitlist rows, so nothing was lost.
+   - The migrations were tried first on a Neon copy of prod (deleted after).
+   - `ANTHROPIC_API_KEY` is on Vercel Production. Preview has no env vars, so
+     preview builds fail at "collect page data" (no `DATABASE_URL`). That is
+     expected, and they can never touch the prod DB.
+   - Before the merge, Codex (high) found a race in `saveProfile` and the wrong
+     NONE priority in `recommendTarget`. Both are fixed: `withUserLock` in
+     `lib/services/targets.ts` takes a per-user advisory lock around every
+     profile and target write. Codex confirm: no findings.
+   - Left: an EAS build (`eas` isn't logged in; owner runs `npx eas-cli login`),
+     or a local release APK built without `EXPO_PUBLIC_API_URL` (release
+     builds default to prod). Sign-in against prod is untested on a device.
+   - Work after `29c385b` (describe-a-meal, theme fixes) deploys when it is
+     pushed to main.
+7. **Committed as `3111ed9` (theme), `342e2cd` (describe + prompt f) and `07bf008` (fixes from the phone test) on the branch, not pushed (14 Nov, 19:35).**
+   - Tried on the owner's phone in Expo Go at 19:29 with `/tmp/nomnom-describe/describe.yaml` (Maestro). Every step passed: describe, estimate (330 kcal toast), change description, and the theme chips.
+   - The test found 2 problems, now fixed in `07bf008` (Codex: no defects):
+     - Text estimates padded the item list with fake entries ("Toasting margin, rounding"). The prompt now forbids that, and the server drops items with 0 kcal or no name.
+     - The "Describe" label wrapped onto two lines.
+   - The second run on the phone was stopped because the owner was using the phone, so the label fix hasn't been seen on screen yet.
+   - Not tried: "Add details" on a real meal photo. The owner said to commit and push once it has been tried. Pushing to main deploys it to prod, and there are no new migrations.
+   - To try it: Expo Go is now on the phone, separate from the prod nomnom app. Start `pnpm dev` (dev actor) and Metro (`EXPO_PUBLIC_API_URL=http://localhost:3000 npx expo start --port 8082 --localhost` in `mobile/`), run `adb reverse` for 3000 and 8082, then open `exp://localhost:8082`.
+   - The server was tried with real AI through curl: toast came back at 330 kcal, a flat white at 130, an injection attempt came back as not food, and a broken photo with a note got 400.
+   - Grok's findings are fixed: only the latest estimate answer applies, Update is blocked on a double tap or an empty note, and the note box scrolls up above the keyboard.
+   - Dark mode: the soft tones are now solid greys, with no faded yellow or orange. Disabled buttons are solid grey. The switch's off state can be seen. There is a Phone/Light/Dark picker in Settings, saved in SecureStore (`nomnom_theme`).
+   - Describe a meal:
+     - Snap has a "Describe" button, and the no-camera screen has "Describe it instead". Both open `/meal?describe=1`, which estimates from text alone.
+     - A photo estimate has "Add details", which re-estimates from the photo plus a note.
+     - On the server: `AnalyzeMealRequest` is a union of a photo with an optional note, or a note only (`.strict()`). It uses `TEXT_MEAL_PROMPT`, and every `<`/`>` in the note is escaped.
+     - Builders: Sol wrote the server and Cursor wrote the app; I did the glue and the fixes.
+   - Checks: 172 server tests pass, and typecheck and lint are clean on the server and the app.
+   - Reviews:
+     - Opus (high, on the server) found two low-severity issues, both fixed.
+     - Codex (on codex-plus) found two medium issues, both fixed: re-estimating was possible after a log timed out, and the no-camera screen had no way to describe a meal.
+     - DeepSeek was skipped because its credit is $0.35.
+     - Grok: see the result below once it lands.
+   - Not tried on the phone yet. Session ea is installing a prod APK of `29c385b` on the phone (14 Nov, 10:55), so to test this work, reinstall a local build after its queue turn (`queues.py` `phone:owner-android`).
+   - Prompt version f (lower photo bias) is in this same diff.
 
 ## Risks
 
