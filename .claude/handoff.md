@@ -1,3 +1,58 @@
+# Android keyboard + autofill (3 Dec 2026)
+
+Uncommitted, on top of the lemon C work (same files; commit both together once
+the owner OKs lemon C). Installed on the owner's phone (debug-signed release APK
+against prod, `/tmp/nomnom-apk/nomnom-prod.apk`).
+- **Keyboard covered the form on Android.** Edge-to-edge is on, so
+  `adjustResize` no longer shrinks the window, and every KeyboardAvoidingView
+  except onboarding had `behavior={undefined}` on Android. Now `"padding"` on
+  both platforms in sign-in, confirm-email, edit/[id], meal, weigh. Weigh's
+  safe-area padding moved to an inner View (padding mode overwrites the
+  outer paddingBottom). Checked on emulator: sign-in scrolls with the keyboard up.
+- Codex reviewed (2 rounds). Left open: on a short phone with a scale photo,
+  weigh's photo + input + Save may not all fit with the keyboard up (no
+  ScrollView). Not a regression; before, the keyboard covered it.
+- **1Password doesn't offer the login.** Fields now `importantForAutofill="yes"`,
+  email hint `username` on sign-in (Android only; iOS uses textContentType).
+  Android never starts an autofill request when an RN field is focused (no
+  session in `dumpsys autofill`, emulator and phone). A focus hook that called
+  `AutofillManager.requestAutofill` did reach 1Password, but it returned
+  nothing ("Contents can't be auto-filled" toast), so the hook was removed.
+  Likely next step: Digital Asset Links (`/.well-known/assetlinks.json` on
+  nomnom.clupai.com, 404 today) once the app has its real signing key (the APK
+  is signed with the debug key today), so password managers link the app to
+  the website login. Owner can also link the app to the item in 1Password.
+- **Google sign-in on in prod (5 Dec 2026):** new client secret made on "nomnom web"
+  (ends `iums`), added to Vercel prod as sensitive GOOGLE_CLIENT_SECRET, prod redeployed
+  (nomnom-ro5sfzh31). `sign-in/social` now returns a Google URL. Not yet tested to the
+  callback (token exchange). The old secret (ends `s24K`) was never used; disable it in GCP.
+
+# Production config and sign-in banner (26 Nov 2026, afternoon)
+
+- Google sign-in: GCP project `nomnom-515900` on clupaio4 (never limbusamaka), web
+  client "nomnom web", redirects prod + localhost:3000, consent screen published.
+  Vercel prod has GOOGLE_CLIENT_ID, NOMNOM_ADMIN_EMAILS=clupaio4, APPLE_TEAM_ID,
+  MAIL_FROM="nomnom <nomnom@clupai.com>" (Resend account "clupai", clupai.com verified).
+- Owner pastes GOOGLE_CLIENT_SECRET and RESEND_API_KEY into Vercel, then redeploy.
+  Apple key (APPLE_KEY_ID/PRIVATE_KEY) not made yet.
+- **Update (evening):** the lemon commit was undone at the owner's request.
+  Sign-in is back to d33f93c7, light default is its own commit b4f37c16. Six new
+  concepts (real-bite lemon, watermelon, avocado, strawberry, toast, kiwi) are in
+  `/tmp/nomnom-food/small`. Wait for the owner's explicit pick before building.
+- Sign-in art: the first banner (riso strip between form and buttons) was rejected.
+  Owner liked the lemon direction; Claude picked the "bitten lemon" variant when
+  the owner said "continue" without a number. It is a riso lemon
+  half with a bite, hanging off the top edge, centred wordmark below, soft form.
+  Art always on top; "creative", not brutalist. Assets `mobile/assets/sign-in/lemon.png`
+  and `ios/.../SignInLemon.imageset` (magenta-keyed to alpha, so it works on both themes).
+  Concepts in `/tmp/nomnom-lemon` and `/tmp/nomnom-six` (not kept).
+- Light is the default theme in both apps; dark and "Phone" stay in Settings.
+  A saved pick still wins.
+- Android checked on the shared emulator (owner's phone was unplugged); iPhone on
+  the simulator, before a last trim (lemon 0.26 → 0.22, Sign in gap 6 → 4) that
+  was not re-screenshotted because the Mac was overloaded.
+- Android release build: JAVA_HOME must be Android Studio's jbr (system Java is 8).
+
 # Email code step (26 Nov 2026, later)
 
 **Live.** Owner said go; `main` = 4a010a9a, deployed (`/api/version` shows it,

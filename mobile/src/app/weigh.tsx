@@ -7,7 +7,7 @@
 import { Image } from "expo-image";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, StyleSheet, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
@@ -186,68 +186,71 @@ export default function Weigh()
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1, backgroundColor: p.ground, paddingTop: insets.top + space(3), paddingBottom: insets.bottom + space(4) }}
+      behavior="padding"
+      style={{ flex: 1, backgroundColor: p.ground }}
     >
-      <Stack.Screen options={{ gestureEnabled: !saving }} />
-      <View style={styles.header}>
-        <T variant="title">Weigh-in</T>
-        <IconButton
-          name="close"
-          label="Cancel"
-          onPress={() => {
-            if (!saving) {
-              router.back();
-            }
-          }}
-          testID="weigh-cancel"
-        />
-      </View>
-
-      {uri ? (
-        <View style={{ paddingHorizontal: space(5), marginTop: space(4) }}>
-          <Image source={{ uri }} style={[styles.photo, { backgroundColor: p.sunk }]} contentFit="cover" />
+      {/* Insets live on this inner view: "padding" replaces the outer view's paddingBottom with the keyboard height. */}
+      <View style={{ flex: 1, paddingTop: insets.top + space(3), paddingBottom: insets.bottom + space(4) }}>
+        <Stack.Screen options={{ gestureEnabled: !saving }} />
+        <View style={styles.header}>
+          <T variant="title">Weigh-in</T>
+          <IconButton
+            name="close"
+            label="Cancel"
+            onPress={() => {
+              if (!saving) {
+                router.back();
+              }
+            }}
+            testID="weigh-cancel"
+          />
         </View>
-      ) : null}
 
-      <View style={styles.center}>
-        <Animated.View entering={FadeIn} style={{ alignItems: "center", width: "100%" }}>
-          <View style={styles.readout}>
-            <Stepper icon="minus" label="Down a tenth" onPress={() => nudge(-0.1)} disabled={locked || saving} />
-            <View style={{ flex: 1, alignItems: "center" }}>
-              <TextInput
-                editable={!locked && !saving}
-                value={text}
-                onChangeText={(value) => {
-                  touched.current = true;
-                  setTyped(true);
-                  setText(value.replace(/[^0-9.,]/g, ""));
-                  setFromPhoto(false);
-                }}
-                keyboardType="decimal-pad"
-                maxLength={5}
-                placeholder="—"
-                placeholderTextColor={p.inkMuted}
-                style={[styles.number, { color: p.ink, fontVariant: ["tabular-nums"] }]}
-                testID="weigh-kg"
-              />
-              <T variant="label" muted>kg</T>
-            </View>
-            <Stepper icon="plus" label="Up a tenth" onPress={() => nudge(0.1)} disabled={locked || saving} />
+        {uri ? (
+          <View style={{ paddingHorizontal: space(5), marginTop: space(4) }}>
+            <Image source={{ uri }} style={[styles.photo, { backgroundColor: p.sunk }]} contentFit="cover" />
           </View>
-          {reading ? <T variant="small" muted style={{ marginTop: space(4) }}>Reading the scale…</T> : null}
-          {!reading && note ? <T variant="small" muted style={{ marginTop: space(4) }}>{note}</T> : null}
-          {locked ? (
-            <T variant="small" muted style={{ marginTop: space(4), textAlign: "center" }}>
-              Not sure that went through. Trying again sends the same number, so it can’t log twice.
-            </T>
-          ) : null}
-        </Animated.View>
-      </View>
+        ) : null}
 
-      <View style={{ paddingHorizontal: space(5) }}>
-        {problem ? <T variant="label" color={p.danger} style={{ marginBottom: space(3) }}>{problem}</T> : null}
-        <Button label={locked ? "Try again" : "Save"} icon="check" onPress={() => void save()} loading={saving} disabled={!valid || (reading && !typed)} testID="weigh-save" />
+        <View style={styles.center}>
+          <Animated.View entering={FadeIn} style={{ alignItems: "center", width: "100%" }}>
+            <View style={styles.readout}>
+              <Stepper icon="minus" label="Down a tenth" onPress={() => nudge(-0.1)} disabled={locked || saving} />
+              <View style={{ flex: 1, alignItems: "center" }}>
+                <TextInput
+                  editable={!locked && !saving}
+                  value={text}
+                  onChangeText={(value) => {
+                    touched.current = true;
+                    setTyped(true);
+                    setText(value.replace(/[^0-9.,]/g, ""));
+                    setFromPhoto(false);
+                  }}
+                  keyboardType="decimal-pad"
+                  maxLength={5}
+                  placeholder="—"
+                  placeholderTextColor={p.inkMuted}
+                  style={[styles.number, { color: p.ink, fontVariant: ["tabular-nums"] }]}
+                  testID="weigh-kg"
+                />
+                <T variant="label" muted>kg</T>
+              </View>
+              <Stepper icon="plus" label="Up a tenth" onPress={() => nudge(0.1)} disabled={locked || saving} />
+            </View>
+            {reading ? <T variant="small" muted style={{ marginTop: space(4) }}>Reading the scale…</T> : null}
+            {!reading && note ? <T variant="small" muted style={{ marginTop: space(4) }}>{note}</T> : null}
+            {locked ? (
+              <T variant="small" muted style={{ marginTop: space(4), textAlign: "center" }}>
+                Not sure that went through. Trying again sends the same number, so it can’t log twice.
+              </T>
+            ) : null}
+          </Animated.View>
+        </View>
+
+        <View style={{ paddingHorizontal: space(5) }}>
+          {problem ? <T variant="label" color={p.danger} style={{ marginBottom: space(3) }}>{problem}</T> : null}
+          <Button label={locked ? "Try again" : "Save"} icon="check" onPress={() => void save()} loading={saving} disabled={!valid || (reading && !typed)} testID="weigh-save" />
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
