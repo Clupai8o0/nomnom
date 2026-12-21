@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>nomnom: onboarding preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+/* Same tokens as mobile/src/lib/theme.ts. */
+:root {
+  --ground: #FAF7F3; --surface: #FFFFFF; --sunk: #F0EBE4;
+  --ink: #1F1B17; --muted: #6F675F;
+  --accent: #C43C15; --accent-soft: #FCE8DF; --on-accent: #FFFFFF;
+  --gold: #F4B740; --gold-soft: #FBF1DC;
+  --paper: #F9F5EB; /* the print's own paper, measured from the clips */
+  --lift: 0 10px 24px -10px rgb(107 59 34 / .18), 0 2px 6px rgb(107 59 34 / .05);
+  --print: 0 22px 40px -22px rgb(107 59 34 / .35), 0 3px 8px rgb(107 59 34 / .06);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --page: #EFE9E2;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --ground: #151311; --surface: #201C19; --sunk: #0E0C0A;
+  --ink: #F6F1EB; --muted: #9B928A;
+  --accent: #FF7A4F; --accent-soft: #3A2117; --on-accent: #1C0E08;
+  --gold: #F6C766; --gold-soft: #2C2414;
+  --lift: 0 10px 24px -10px rgb(0 0 0 / .6);
+  --print: 0 26px 44px -20px rgb(0 0 0 / .8), 0 3px 8px rgb(0 0 0 / .3);
+  --page: #0B0A09;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: "Nunito Sans", ui-rounded, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  display: grid; place-items: center;
+  transition: background-color 300ms ease;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ── the desk around the phone (desktop only) ───────────────── */
+.desk { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.tools { display: flex; gap: 8px; align-items: center; }
+.tools button {
+  height: 36px; padding: 0 14px; border-radius: 11px;
+  background: var(--surface); color: var(--muted); font-weight: 600; font-size: 14px;
+  box-shadow: var(--lift);
+  transition: transform 140ms var(--ease-out), color 200ms ease;
+}
+.tools button:hover { color: var(--ink); }
+.tools button:active { transform: scale(0.96); }
+
+.phone {
+  position: relative; width: 390px; height: min(844px, calc(100dvh - 90px));
+  border-radius: 48px; overflow: hidden;
+  background: var(--ground);
+  box-shadow: 0 40px 80px -30px rgb(60 30 15 / .35), 0 0 0 10px #1c1916, 0 0 0 11px #2d2824;
+  transition: background-color 300ms ease;
+  isolation: isolate;
+}
+@media (max-width: 500px) {
+  body { display: block; }
+  .tools { display: none; }
+  .desk { display: block; }
+  .phone { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+}
+
+/* ── chrome ─────────────────────────────────────────────────── */
+.top {
+  position: absolute; inset: 0 0 auto 0; z-index: 5;
+  height: 64px; padding: max(env(safe-area-inset-top), 18px) 20px 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.back, .skip {
+  height: 44px; min-width: 44px; border-radius: 12px; color: var(--muted);
+  font-weight: 600; font-size: 15px; padding: 0 12px;
+  transition: opacity 220ms var(--ease-out), transform 140ms var(--ease-out), color 200ms;
+}
+.back { display: grid; place-items: center; padding: 0; }
+.back:active, .skip:active { transform: scale(0.94); }
+.back[hidden-soft], .skip[hidden-soft] { opacity: 0; pointer-events: none; }
+.dots { display: flex; gap: 7px; }
+.dots i {
+  display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--sunk);
+  transition: scale 360ms var(--ease-drawer), background-color 300ms ease;
+}
+:root[data-theme="dark"] .dots i { background: #3a342f; }
+.dots i.on { scale: 1.5; background: var(--accent); }
+.dots i.past { background: color-mix(in srgb, var(--accent) 35%, var(--sunk)); }
+
+/* ── the blob that lives behind every print ─────────────────── */
+.blob {
+  position: absolute; z-index: 0; left: 50%; top: 36%;
+  width: 300px; height: 300px; translate: -50% -50%;
+  background: var(--accent-soft);
+  border-radius: 46% 54% 52% 48% / 50% 46% 54% 50%;
+  transition: border-radius 700ms var(--ease-drawer), background-color 500ms ease, scale 700ms var(--ease-drawer);
+  animation: breathe 7s ease-in-out infinite;
+}
+@keyframes breathe { 50% { rotate: 8deg; } }
+
+/* ── slides ─────────────────────────────────────────────────── */
+/* clip, not hidden: a hidden box can still be scrolled sideways by focus or scroll-into-view */
+.viewport { position: absolute; inset: 0; overflow: clip; touch-action: pan-y; z-index: 1; }
+.track { display: flex; height: 100%; will-change: transform; }
+.track.anim { transition: transform 560ms var(--ease-drawer); }
+.slide {
+  flex: 0 0 100%; height: 100%;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  padding: 64px 28px calc(max(calc(env(safe-area-inset-bottom) + 16px), 32px) + 58px + 36px);
+}
+.stage { position: relative; display: grid; place-items: center; container-type: size; }
+
+/* The picture is a small print: a riso card, slightly askew, that comes alive
+   once when you arrive and again when you tap it. Sized to the stage so the
+   copy never slides under the button on a short screen. */
+.stage { --card-w: min(290px, 78cqw, 88cqh * 0.8); }
+.card {
+  position: relative; display: block; padding: 0;
+  width: var(--card-w); aspect-ratio: 4 / 5;
+  border-radius: 26px; overflow: hidden;
+  background: var(--paper); box-shadow: var(--print);
+  rotate: var(--tilt, 0deg);
+  transition: scale 160ms var(--ease-out);
+}
+.card:active { scale: 0.98; }
+.card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.slide.on .card.idle { animation: float 6s ease-in-out infinite; }
+@keyframes float { 50% { translate: 0 -5px; } }
+
+.copy { text-align: center; min-height: 150px; padding-top: 22px; }
+h1 {
+  font-family: "Fredoka", ui-rounded, sans-serif; font-weight: 600;
+  font-size: 32px; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance;
+}
+.copy p { margin: 10px auto 0; max-width: 290px; color: var(--muted); font-size: 17px; line-height: 1.45; text-wrap: pretty; }
+.slide:not(.seen) .copy > * { opacity: 0; }
+
+/* a label stuck on the print's corner: what the app read */
+.read {
+  position: absolute; z-index: 2; left: 50%;
+  bottom: calc(50% - var(--card-w) * 0.625 - 22px);
+  translate: calc(var(--card-w) / 2 - 100% + 18px) 0;
+  rotate: calc(var(--tilt, 0deg) * -1.6);
+  display: grid; gap: 3px; text-align: left; white-space: nowrap;
+  padding: 10px 15px 12px; border-radius: 14px;
+  background: var(--surface); box-shadow: var(--lift); opacity: 0;
+}
+.read small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.read b, .big, .q b, .field output { font-variant-numeric: tabular-nums; }
+.read b { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 24px; line-height: 1; color: var(--accent); }
+
+/* answers are soft tiles, never capsules */
+.q { margin-top: 16px; }
+.q .label { font-size: 14px; font-weight: 700; color: var(--muted); }
+.q .label b { color: var(--ink); font-family: "Fredoka", sans-serif; font-weight: 600; }
+.tiles { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px; }
+.tile {
+  min-height: 48px; padding: 8px 6px; border-radius: 14px;
+  display: grid; place-content: center; gap: 1px;
+  background: var(--surface); box-shadow: var(--lift);
+  font-weight: 700; font-size: 15px; color: var(--ink);
+  transition: background-color 200ms ease, color 200ms ease, opacity 200ms ease, transform 140ms var(--ease-out);
+}
+.tile small { font-size: 12px; font-weight: 600; color: var(--muted); transition: color 200ms ease; }
+.tile:active { transform: scale(0.96); }
+.tile[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.tile[aria-pressed="true"] small { color: color-mix(in srgb, var(--on-accent) 78%, transparent); }
+.tile:disabled { opacity: 0.35; box-shadow: none; cursor: default; }
+.tile:disabled:active { transform: none; }
+
+/* ── the set-up questions: a short form, not a picture ──────── */
+.slide.form { display: block; overflow-y: auto; scrollbar-width: none; }
+.slide.form::-webkit-scrollbar { display: none; }
+.form .copy { min-height: 0; padding-top: 14px; }
+.form .q { margin-top: 22px; text-align: left; }
+.goals { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.goals .tile { min-height: 84px; place-content: center start; padding: 14px 16px; text-align: left; }
+.goals .tile span { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 20px; }
+.rows { display: grid; gap: 8px; }
+.row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 50px; padding: 10px 14px 10px 16px; border-radius: 14px; text-align: left;
+  background: var(--surface); box-shadow: var(--lift); font-weight: 600; font-size: 15px;
+  transition: transform 140ms var(--ease-out);
+}
+.row:active { transform: scale(0.98); }
+.row .box {
+  flex: none; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center;
+  background: var(--sunk); color: var(--on-accent); transition: background-color 180ms ease;
+}
+.row .box svg { opacity: 0; scale: 0.5; transition: opacity 160ms ease, scale 260ms var(--ease-out); }
+.row[aria-pressed="true"] .box { background: var(--accent); }
+.row[aria-pressed="true"] .box svg { opacity: 1; scale: 1; }
+.field {
+  display: flex; align-items: center; gap: 4px; min-height: 54px; padding: 6px 6px 6px 16px;
+  border-radius: 14px; background: var(--surface); box-shadow: var(--lift);
+}
+.field + .field { margin-top: 8px; }
+.field label { flex: 1; font-weight: 700; font-size: 15px; color: var(--muted); }
+.field output { min-width: 78px; text-align: center; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 21px; }
+.field output small { font-family: "Nunito Sans", sans-serif; font-size: 13px; font-weight: 700; color: var(--muted); }
+.step {
+  width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--sunk); color: var(--ink); touch-action: manipulation;
+  transition: transform 120ms var(--ease-out);
+}
+:root[data-theme="dark"] .step { background: #2b2622; }
+.step:active { transform: scale(0.9); }
+.copy .help { max-width: none; margin: 8px 2px 0; min-height: 38px; font-size: 13px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+.sub { display: block; margin-bottom: 0; font-size: 14px; font-weight: 700; color: var(--muted); }
+
+/* the number */
+.big {
+  position: relative; z-index: 1; text-align: center;
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 68px; line-height: 1; letter-spacing: -0.02em;
+}
+.big.word { font-size: 44px; }
+.big small { display: block; margin-top: 8px; font-family: "Nunito Sans", sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--muted); }
+.big .pre { margin: 0 0 6px; }
+.stepper { position: absolute; bottom: 18px; left: 50%; translate: -50% 0; display: flex; gap: 120px; }
+.stepper[hidden] { display: none; }
+.round {
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); box-shadow: var(--lift); color: var(--ink);
+  transition: transform 140ms var(--ease-out);
+}
+.round:active { transform: scale(0.92); }
+.pace { margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.textbtn { margin-top: 10px; height: 40px; padding: 0 10px; border-radius: 10px; color: var(--accent); font-weight: 700; font-size: 15px; }
+
+/* ── the one button ─────────────────────────────────────────── */
+.cta {
+  position: absolute; z-index: 5; left: 24px; right: 24px;
+  bottom: max(calc(env(safe-area-inset-bottom) + 16px), 32px);
+  height: 58px; border-radius: 18px;
+  background: var(--accent); color: var(--on-accent);
+  font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 19px;
+  box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: transform 140ms var(--ease-out), background-color 300ms ease;
+  overflow: hidden;
+}
+.cta:active { transform: scale(0.97); }
+.cta span { display: block; transition: opacity 180ms ease, translate 260ms var(--ease-out); }
+.cta span.out { opacity: 0; translate: 0 -10px; }
+.cta span.in { opacity: 0; translate: 0 10px; transition: none; }
+
+/* ── done ───────────────────────────────────────────────────── */
+.done {
+  position: absolute; inset: 0; z-index: 6; background: var(--ground);
+  display: grid; place-items: center; align-content: center; text-align: center;
+  visibility: hidden;
+}
+.done.show { visibility: visible; }
+.done h1 { margin-top: 28px; }
+.done p { margin-top: 8px; color: var(--muted); font-size: 17px; }
+.snapbtn {
+  position: relative; width: 176px; height: 176px; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); display: grid; place-items: center;
+  box-shadow: 0 24px 40px -18px color-mix(in srgb, var(--accent) 80%, transparent);
+  transition: transform 160ms var(--ease-out);
+}
+.snapbtn:active { transform: scale(0.96); }
+.snapbtn::before, .snapbtn::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--accent);
+  z-index: -1; opacity: 0;
+}
+.done.live .snapbtn::before { animation: ring 2.6s var(--ease-out) infinite; }
+.done.live .snapbtn::after { animation: ring 2.6s var(--ease-out) 1.3s infinite; }
+@keyframes ring { 0% { opacity: .28; scale: 1; } 100% { opacity: 0; scale: 1.5; } }
+.snapbtn .lbl { position: absolute; bottom: 34px; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 16px; }
+.done .replay { margin-top: 36px; height: 44px; padding: 0 16px; color: var(--muted); font-weight: 700; font-size: 15px; }
+.morph { position: absolute; z-index: 7; background: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="desk">
+  <div class="tools">
+    <button id="theme" aria-label="Switch theme">Dark</button>
+    <button id="restart">Replay</button>
+  </div>
+
+  <div class="phone" id="phone">
+    <div class="blob" id="blob"></div>
+
+    <div class="top">
+      <button class="back" id="back" aria-label="Back" hidden-soft>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="dots" id="dots"></div>
+      <button class="skip" id="skip">Skip</button>
+    </div>
+
+    <div class="viewport" id="viewport">
+      <div class="track" id="track">
+
+        <section class="slide" data-clip="bowl" style="--tilt:-2deg">
+          <div class="stage"></div>
+          <div class="copy">
+            <h1>Snap it. That’s the log.</h1>
+            <p>nomnom counts calories from a photo of your plate.</p>
+          </div>
+        </section>
+
+        <section class="slide" data-clip="snap" style="--tilt:2deg">
+          <div class="stage">
+            <div class="read" data-at="1500" data-to="640" data-unit=" kcal"><small>Noodle bowl</small><b>0 kcal</b></div>
+          </div>
+          <div class="copy">
+            <h1>Photo in, calories out</h1>
+            <p>Claude reads the plate in a few seconds.</p>
+          </div>
+        </section>
+
+        <section class="slide" data-clip="ask" style="--tilt:-1.5deg">
+          <div class="stage"></div>
+          <div class="copy">
+            <h1>A tap, not a form</h1>
+            <p>If something’s hidden, it asks.</p>
+            <div class="q">
+              <div class="label">Any oil or butter? · <b id="askkcal">640</b> kcal</div>
+              <div class="tiles" id="oil">
+                <button class="tile" aria-pressed="true" data-k="640">None</button>
+                <button class="tile" aria-pressed="false" data-k="680">A little</button>
+                <button class="tile" aria-pressed="false" data-k="760">Lots</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" data-clip="weigh" style="--tilt:2deg">
+          <div class="stage">
+            <div class="read" data-at="2300" data-to="78.3" data-dp="1" data-unit=" kg"><small>Read from photo</small><b>0.0 kg</b></div>
+          </div>
+          <div class="copy">
+            <h1>Step on, snap, save</h1>
+            <p>Each morning, photo the scale. It reads the number for you.</p>
+          </div>
+        </section>
+
+        <section class="slide" data-clip="stack" style="--tilt:-2deg">
+          <div class="stage"></div>
+          <div class="copy">
+            <h1>Logging keeps the streak</h1>
+            <p>Big day? Still counts. The streak only asks that you logged it.</p>
+          </div>
+        </section>
+
+        <section class="slide form" data-q="goal">
+          <div class="copy">
+            <h1>What’s the goal?</h1>
+            <p>Change it any time.</p>
+            <div class="q">
+              <div class="tiles goals" id="goal">
+                <button class="tile" data-goal="lose" aria-pressed="false"><span>Lose</span><small>Eat a bit less</small></button>
+                <button class="tile" data-goal="keep" aria-pressed="true"><span>Keep</span><small>Stay steady</small></button>
+                <button class="tile" data-goal="gain" aria-pressed="false"><span>Gain</span><small>Build up</small></button>
+                <button class="tile" data-goal="track" aria-pressed="false"><span>Just track</span><small>No number</small></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide form" data-q="check">
+          <div class="copy">
+            <h1>Do any of these apply?</h1>
+            <p>If one does, your doctor’s number beats ours.</p>
+            <div class="q">
+              <div class="rows" id="flags">
+                <button class="row" data-flag="pregnant" aria-pressed="false">Pregnant or breastfeeding<span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+                <button class="row" data-flag="kidney" aria-pressed="false">Kidney disease<span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+                <button class="row" data-flag="diabetes" aria-pressed="false">Insulin or diabetes tablets<span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+                <button class="row" data-flag="ed" aria-pressed="false">Eating disorder, now or before<span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+                <button class="row" data-flag="doctor" aria-pressed="false">A doctor or dietitian set my diet<span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+                <button class="row" data-flag="none" aria-pressed="true">None of these<span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide form" data-q="you">
+          <div class="copy">
+            <h1>About you</h1>
+            <p>Your daily burn depends on these.</p>
+            <div class="q">
+              <span class="sub">Body</span>
+              <div class="tiles" id="body">
+                <button class="tile" data-body="f" aria-pressed="true">Female</button>
+                <button class="tile" data-body="m" aria-pressed="false">Male</button>
+                <button class="tile" data-body="a" aria-pressed="false">Average</button>
+              </div>
+            </div>
+            <div class="q fields">
+              <div class="field"><label id="l-born">Born</label><button class="step" data-f="born" data-d="-1" aria-label="Less"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button><output aria-labelledby="l-born"><span id="v-born"></span></output><button class="step" data-f="born" data-d="1" aria-label="More"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+              <div class="field"><label id="l-h">Height</label><button class="step" data-f="h" data-d="-1" aria-label="Less"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button><output aria-labelledby="l-h"><span id="v-h"></span> <small>cm</small></output><button class="step" data-f="h" data-d="1" aria-label="More"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+              <div class="field"><label id="l-w">Weight</label><button class="step" data-f="w" data-d="-1" aria-label="Less"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button><output aria-labelledby="l-w"><span id="v-w"></span> <small>kg</small></output><button class="step" data-f="w" data-d="1" aria-label="More"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            </div>
+            <div class="q">
+              <span class="sub">Day to day</span>
+              <div class="tiles" id="move">
+                <button class="tile" data-level="1" aria-pressed="true">Sitting</button>
+                <button class="tile" data-level="2" aria-pressed="false">Walking</button>
+                <button class="tile" data-level="3" aria-pressed="false">Active</button>
+                <button class="tile" data-level="4" aria-pressed="false">Hard work</button>
+              </div>
+              <p class="help" id="movehelp"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" data-art="setup">
+          <div class="stage">
+            <div class="big num"><small class="pre" id="pre">About</small><span id="target">2,100</span><small id="unit">kcal a day</small></div>
+            <div class="stepper num" id="manual" hidden>
+              <button class="round" data-step="-50" aria-label="50 less"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+              <button class="round" data-step="50" aria-label="50 more"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            </div>
+          </div>
+          <div class="copy">
+            <h1 id="numh">Your starting number</h1>
+            <p id="nump"></p>
+            <div class="q" id="paceq">
+              <div class="tiles" id="pace"></div>
+              <div class="pace" id="pacekg"></div>
+            </div>
+            <button class="textbtn" id="justtrack" hidden>Just track instead</button>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <button class="cta" id="cta"><span>Let’s go</span></button>
+
+    <div class="done" id="done">
+      <button class="snapbtn" id="snapbtn" aria-label="Snap a meal">
+        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:18px"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-1.8c.3-.4.8-.7 1.3-.7h2.6c.5 0 1 .3 1.3.7L15.9 6h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>
+        <span class="lbl">Snap a meal</span>
+      </button>
+      <h1>You’re set.</h1>
+      <p>Snap whatever you eat next.</p>
+      <button class="replay" id="replay">Replay intro</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MEDIA = /*MEDIA*/;
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SPRING = "cubic-bezier(0.34, 1.4, 0.64, 1)";
+const OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
+
+// ── one print per slide: a riso still that plays its clip ───
+for (const slide of $$(".slide[data-clip]")) {
+  const m = MEDIA[slide.dataset.clip];
+  $(".stage", slide).insertAdjacentHTML("afterbegin",
+    `<button class="card" aria-label="Play the picture again">` +
+    `<video src="${m.video}" poster="${m.poster}" muted playsinline preload="auto"></video></button>`);
+}
+
+const slides = $$(".slide");
+const track = $("#track");
+const N = slides.length;
+let index = -1;
+const timers = new Map(); // per slide, so leaving cancels what was pending
+
+const BLOBS = [
+  { r: "46% 54% 52% 48% / 50% 46% 54% 50%", bg: "var(--accent-soft)", s: 1 },
+  { r: "38% 62% 44% 56% / 58% 40% 60% 42%", bg: "var(--gold-soft)", s: 1.04 },
+  { r: "60% 40% 55% 45% / 45% 60% 40% 55%", bg: "var(--accent-soft)", s: 0.96 },
+  { r: "50% 50% 42% 58% / 40% 52% 48% 60%", bg: "var(--gold-soft)", s: 1.04 },
+  { r: "44% 56% 60% 40% / 56% 44% 56% 44%", bg: "var(--accent-soft)", s: 1 },
+  { r: "50%", bg: "var(--gold-soft)", s: 0 },
+  { r: "50%", bg: "var(--gold-soft)", s: 0 },
+  { r: "50%", bg: "var(--gold-soft)", s: 0 },
+  { r: "50%", bg: "var(--gold-soft)", s: 0.9 },
+];
+const LABELS = ["Let’s go", "Next", "Next", "Next", "Next", "Next", "Next", "See my number", "Start snapping"];
+const GOAL = slides.findIndex((s) => s.dataset.q === "goal");
+
+$("#dots").innerHTML = slides.map(() => "<i></i>").join("");
+
+// ── counting numbers ─────────────────────────────────────────
+const counters = new WeakMap();
+function count(el, to, { from = null, ms = 700, dp = 0, unit = "" } = {})
+{
+  cancelAnimationFrame(counters.get(el));
+  const start = from ?? (parseFloat(el.textContent.replace(/,/g, "")) || 0);
+  const show = (v) => {
+    el.textContent = v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp }) + unit;
+  };
+  if (calm) { show(to); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / ms);
+    show(start + (to - start) * (1 - Math.pow(1 - t, 4)));
+    if (t < 1) counters.set(el, requestAnimationFrame(step));
+  };
+  counters.set(el, requestAnimationFrame(step));
+}
+
+// ── a slide comes alive ──────────────────────────────────────
+function later(slide, ms, fn)
+{
+  const list = timers.get(slide) ?? [];
+  list.push(setTimeout(fn, ms));
+  timers.set(slide, list);
+}
+
+function quiet(slide)
+{
+  (timers.get(slide) ?? []).forEach(clearTimeout);
+  timers.delete(slide);
+  const video = $("video", slide);
+  if (video) {
+    video.pause();
+    video.currentTime = 0;
+  }
+  $(".card", slide)?.classList.remove("idle");
+  const read = $(".read", slide);
+  if (read) {
+    read.getAnimations().forEach((a) => a.cancel());
+    read.style.opacity = "";
+  }
+}
+
+function play(slide)
+{
+  const video = $("video", slide);
+  if (!video || calm) return;
+  video.currentTime = 0;
+  video.play().catch(() => {});
+}
+
+function reveal(slide)
+{
+  const read = $(".read", slide);
+  if (!read) return;
+  const b = $("b", read);
+  const opts = { from: 0, ms: 900, dp: +(read.dataset.dp ?? 0), unit: read.dataset.unit };
+  if (calm) {
+    read.style.opacity = 1;
+    count(b, +read.dataset.to, opts);
+    return;
+  }
+  b.textContent = (0).toFixed(opts.dp) + opts.unit;
+  // Timed to the clip: the shutter flash, the needle settling.
+  later(slide, +read.dataset.at, () => {
+    read.animate([
+      { opacity: 0, transform: "translateY(14px) scale(0.92)" },
+      { opacity: 1, transform: "translateY(0) scale(1)" },
+    ], { duration: 520, easing: SPRING, fill: "forwards" });
+    count(b, +read.dataset.to, opts);
+  });
+}
+
+function arrive(slide, { entrance })
+{
+  quiet(slide);
+  const card = $(".card", slide);
+  if (card && entrance && !calm) {
+    // Dealt onto the table: a little low, a little more askew, then it settles.
+    card.animate([
+      { opacity: 0, transform: "translateY(36px) rotate(6deg) scale(0.92)" },
+      { opacity: 1, transform: "none" },
+    ], { duration: 720, easing: SPRING, fill: "backwards" });
+  }
+  if (slide.dataset.art === "setup") {
+    renderNumber();
+  }
+  if (slide.dataset.art === "setup" && entrance && !calm) {
+    $$(".num", slide).forEach((el, i) => el.animate([
+      { opacity: 0, transform: "scale(0.85)" }, { opacity: 1, transform: "none" },
+    ], { duration: 600, delay: i * 140, easing: SPRING, fill: "backwards" }));
+  }
+  if (card) {
+    later(slide, entrance ? 260 : 0, () => play(slide));
+    later(slide, 4400, () => card.classList.add("idle"));
+  }
+  reveal(slide);
+}
+
+function enterCopy(slide)
+{
+  if (slide.classList.contains("seen")) return;
+  slide.classList.add("seen");
+  if (calm) return;
+  $$(".copy > *", slide).forEach((el, i) => el.animate([
+    { opacity: 0, transform: "translateY(14px)", filter: "blur(4px)" },
+    { opacity: 1, transform: "translateY(0)", filter: "blur(0)" },
+  ], { duration: 560, delay: 180 + i * 70, easing: OUT, fill: "backwards" }));
+}
+
+// Tap the print to see it again.
+$$(".card").forEach((card) => card.addEventListener("click", () => {
+  if (dragged) return;
+  const slide = card.closest(".slide");
+  if (slide.dataset.clip === "ask") {
+    play(slide);
+  } else {
+    arrive(slide, { entrance: false });
+  }
+}));
+
+// ── moving between slides ────────────────────────────────────
+function setLabel(text)
+{
+  const cta = $("#cta");
+  // Compare with the label on its way in, and drop any still on their way out.
+  const spans = $$("span", cta);
+  const old = spans.at(-1);
+  spans.slice(0, -1).forEach((s) => s.remove());
+  old.style.cssText = "";
+  old.classList.remove("in");
+  if (old.textContent === text) {
+    old.classList.remove("out");
+    return;
+  }
+  if (calm) {
+    old.textContent = text;
+    return;
+  }
+  old.classList.add("out");
+  const fresh = document.createElement("span");
+  fresh.textContent = text;
+  fresh.className = "in";
+  fresh.style.cssText = "position:absolute;inset:0;display:grid;place-items:center";
+  cta.append(fresh);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    fresh.style.transition = "";
+    fresh.classList.remove("in");
+  }));
+  setTimeout(() => { old.remove(); fresh.style.cssText = ""; }, 280);
+}
+
+function go(i, { instant = false, swiped = false } = {})
+{
+  i = Math.max(0, Math.min(N - 1, i));
+  const moved = i !== index;
+  index = i;
+  track.classList.toggle("anim", !instant);
+  track.style.transform = `translateX(${-i * 100}%)`;
+
+  slides.forEach((s, n) => {
+    const was = s.classList.contains("on");
+    s.classList.toggle("on", n === i);
+    s.inert = n !== i;
+    if (was && n !== i) quiet(s);
+  });
+  if (moved) {
+    // A swiped-in print was already on screen during the drag; don't deal it again.
+    arrive(slides[i], { entrance: !swiped });
+    enterCopy(slides[i]);
+  }
+
+  $$("#dots i").forEach((d, n) => {
+    d.classList.toggle("on", n === i);
+    d.classList.toggle("past", n < i);
+  });
+  $("#back").toggleAttribute("hidden-soft", i === 0);
+  $("#skip").toggleAttribute("hidden-soft", i >= GOAL);
+  $("#skip").disabled = i >= GOAL;
+  $("#back").disabled = i === 0;
+  setLabel(LABELS[i]);
+
+  const b = BLOBS[i];
+  const blob = $("#blob");
+  blob.style.borderRadius = b.r;
+  blob.style.background = b.bg;
+  blob.style.scale = b.s;
+  placeBlob();
+}
+
+// The blob sits behind the picture, wherever the layout put it.
+function placeBlob()
+{
+  const el = $(".stage", slides[Math.max(index, 0)]);
+  if (!el) return; // the form slides have no picture; the blob has shrunk away
+  const stage = el.getBoundingClientRect();
+  const phone = $("#phone").getBoundingClientRect();
+  const blob = $("#blob");
+  blob.style.top = `${stage.top - phone.top + stage.height / 2}px`;
+  const size = Math.min(330, stage.width * 0.95, stage.height * 0.95);
+  blob.style.width = blob.style.height = `${size}px`;
+}
+addEventListener("resize", placeBlob);
+
+// ── swipe ────────────────────────────────────────────────────
+const vp = $("#viewport");
+let drag = null;
+let dragged = false;
+vp.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button:not(.card)")) return;
+  dragged = false;
+  drag = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, live: false };
+});
+addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x;
+  if (!drag.live) {
+    if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+    drag.live = true;
+    dragged = true;
+    vp.setPointerCapture?.(e.pointerId);
+    track.classList.remove("anim");
+  }
+  // Rubber band past either end.
+  const edge = (index === 0 && dx > 0) || (index === N - 1 && dx < 0);
+  drag.dx = edge ? dx * 0.3 : dx;
+  track.style.transform = `translateX(calc(${-index * 100}% + ${drag.dx}px))`;
+});
+addEventListener("pointercancel", () => {
+  // The browser took the gesture: drop it and settle back.
+  if (drag?.live) go(index);
+  drag = null;
+});
+addEventListener("pointerup", () => {
+  if (!drag) return;
+  const { dx, t, live } = drag;
+  drag = null;
+  if (!live) return;
+  const w = vp.clientWidth;
+  const v = Math.abs(dx) / (performance.now() - t);
+  const next = Math.abs(dx) > w * 0.2 || v > 0.5 ? index - Math.sign(dx) : index;
+  go(next, { swiped: true });
+  // The click that ends a drag must not count as a tap on the print.
+  setTimeout(() => (dragged = false), 0);
+});
+
+// ── controls ─────────────────────────────────────────────────
+$("#cta").addEventListener("click", () => (index < N - 1 ? go(index + 1) : finish()));
+$("#back").addEventListener("click", () => go(index - 1));
+// Skip passes the tour, not the questions the number needs.
+$("#skip").addEventListener("click", () => go(GOAL));
+addEventListener("keydown", (e) => {
+  if ($("#done").classList.contains("show")) return;
+  if (e.key === "ArrowRight") go(index + 1);
+  if (e.key === "ArrowLeft") go(index - 1);
+});
+
+function press(group, btn, attr = "aria-pressed")
+{
+  $$("button", group).forEach((c) => c.setAttribute(attr, c === btn));
+}
+
+// The oil question on the tour.
+$("#oil").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tile");
+  if (!btn) return;
+  press(e.currentTarget, btn);
+  count($("#askkcal"), +btn.dataset.k, { ms: 520 });
+  // Oil goes in: the print pours again.
+  if (+btn.dataset.k > 640) play(btn.closest(".slide"));
+});
+
+// ── the starting number (docs/calorie-targets.md) ───────────
+// 2023 National Academies daily burn: [constant, per cm, per kg] by activity level.
+const EQ = {
+  m: { age: 10.83, lv: [[753.07, 6.50, 14.10], [581.47, 8.30, 14.94], [1004.82, 6.52, 15.91], [-517.88, 15.61, 19.11]] },
+  f: { age: 7.01, lv: [[584.90, 5.72, 11.71], [575.77, 6.60, 12.14], [710.25, 6.54, 12.34], [511.83, 9.07, 12.56]] },
+};
+const FLOOR = { f: 1200, m: 1500, a: 1350 };
+const DEFICIT = { gentle: 275, steady: 550, faster: 825 };
+const SURPLUS = { lean: 250, faster: 500 };
+const PACES = {
+  lose: [["gentle", "Gentle", "0.25 kg"], ["steady", "Steady", "0.5 kg"], ["faster", "Faster", "0.75 kg"]],
+  gain: [["lean", "Lean", "+250 kcal"], ["faster", "Faster", "+500 kcal"]],
+};
+const MOVES = [
+  "Mostly sitting. Normal errands and chores, little exercise.",
+  "Normal day plus about an hour of brisk walking, or a job where you move around.",
+  "Normal day plus about 2 hours of walking and sport, or a standing job with lots of movement.",
+  "Hard physical work, or 2+ hours of hard training a day.",
+];
+const BODY_HELP = "Averages the female and male formulas. A fallback that hasn’t been tested on its own.";
+const YEAR = new Date().getFullYear();
+const LIMITS = { born: [YEAR - 100, YEAR - 13], h: [120, 220], w: [35, 250] };
+
+const DEFAULTS = { goal: "keep", flags: [], body: "f", born: YEAR - 30, h: 165, w: 65, level: 1, lose: "steady", gain: "lean", manual: null };
+let S = structuredClone(DEFAULTS);
+
+function burn()
+{
+  const age = YEAR - S.born;
+  const one = (sex) => {
+    const [c, perCm, perKg] = EQ[sex].lv[S.level - 1];
+    return c - EQ[sex].age * age + perCm * S.h + perKg * S.w;
+  };
+  return S.body === "a" ? (one("m") + one("f")) / 2 : one(S.body);
+}
+
+// What the last screen shows, with every safety rule applied.
+function plan()
+{
+  const age = YEAR - S.born;
+  const bmi = S.w / (S.h / 100) ** 2;
+  if (S.goal === "track") return { mode: "track" };
+  if (S.flags.length) return { mode: "doctor" };
+  // Birth year only: someone born 19 years ago may still be 18.
+  if (age - 1 < 19) return { mode: "young" };
+
+  let goal = S.goal;
+  let note = "A starting point. nomnom suggests changes once it has a few weeks of your logs.";
+  if (goal === "lose" && (bmi < 18.5 || (age >= 65 && bmi < 30))) {
+    goal = "keep";
+    note = "We don’t suggest losing at your age and weight, so this keeps you steady.";
+  }
+  const b = burn();
+  if (goal === "keep") return { mode: "auto", goal, kcal: Math.round(b / 50) * 50, note };
+  if (goal === "gain") {
+    const kcal = Math.round((b + SURPLUS[S.gain]) / 50) * 50;
+    return { mode: "auto", goal, kcal, note, paces: PACES.gain.map(([k]) => k), pace: S.gain, kg: (kcal - b) * 7 / 7700 };
+  }
+  // Lose: Gentle only at 65+, no Faster at the top activity level.
+  const paces = age >= 65 ? ["gentle"] : S.level === 4 ? ["gentle", "steady"] : ["gentle", "steady", "faster"];
+  const pace = paces.includes(S.lose) ? S.lose : paces.at(-1);
+  S.lose = pace;
+  const deficit = Math.min(DEFICIT[pace], 11 * S.w);
+  const kcal = Math.max(Math.ceil((b - deficit) / 50) * 50, FLOOR[S.body]);
+  if (kcal >= b) {
+    return { mode: "auto", goal: "keep", kcal: Math.round(b / 50) * 50,
+      note: "The lowest number we suggest wouldn’t take weight off for you, so this keeps you steady." };
+  }
+  return { mode: "auto", goal, kcal, note, paces, pace, kg: (b - kcal) * 7 / 7700 };
+}
+
+function renderNumber()
+{
+  const p = plan();
+  const big = $(".big");
+  const auto = p.mode === "auto";
+  const manual = p.mode === "doctor" || p.mode === "young";
+  big.classList.toggle("word", p.mode === "track");
+  $("#pre").style.display = auto ? "" : "none";
+  $("#manual").hidden = !manual;
+  $("#justtrack").hidden = !manual;
+  $("#paceq").hidden = !(auto && p.paces);
+
+  if (p.mode === "track") {
+    cancelAnimationFrame(counters.get($("#target")));
+    $("#target").textContent = "No number";
+    $("#unit").textContent = "just the log";
+    $("#numh").textContent = "Just tracking";
+    $("#nump").textContent = "Log meals, keep the streak. Add a number in Settings any time.";
+    return;
+  }
+  $("#unit").textContent = "kcal a day";
+  if (manual) {
+    cancelAnimationFrame(counters.get($("#target")));
+    big.classList.toggle("word", S.manual === null);
+    $("#target").textContent = S.manual === null ? "Your number" : S.manual.toLocaleString("en-US");
+    $("#numh").textContent = "Use your own number";
+    $("#nump").textContent = p.mode === "young"
+      ? "Under 19 we don’t suggest one. Enter the number your doctor gave you, or just track."
+      : "Enter the number your doctor or dietitian gave you, or just track.";
+    return;
+  }
+  count($("#target"), p.kcal, { ms: 520 });
+  $("#numh").textContent = "Your starting number";
+  $("#nump").textContent = p.note;
+  if (p.paces) {
+    const opts = PACES[p.goal];
+    $("#pace").innerHTML = opts.map(([k, name, kg]) =>
+      `<button class="tile" data-pace="${k}" aria-pressed="${k === p.pace}" ${p.paces.includes(k) ? "" : "disabled"}>` +
+      `${name}<small>${kg}${p.goal === "lose" ? " a week" : " a day"}</small></button>`).join("");
+    const kg = Math.round(p.kg * 10) / 10;
+    $("#pacekg").textContent = `About ${kg.toFixed(1)} kg a week ${p.goal === "lose" ? "down" : "up"}, slowing as you go.`;
+  }
+}
+
+$("#pace").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tile:not(:disabled)");
+  if (!btn) return;
+  S[S.goal] = btn.dataset.pace;
+  renderNumber();
+});
+
+$$("[data-step]").forEach((b) => b.addEventListener("click", () => {
+  // The first tap starts from a round 2,000; after that, steps of 50.
+  S.manual = S.manual === null ? 2000 : Math.max(800, Math.min(6000, S.manual + +b.dataset.step));
+  $(".big").classList.remove("word");
+  count($("#target"), S.manual, { ms: 420 });
+  if (!calm) {
+    $(".big").animate([{ scale: 1 }, { scale: 1.04 }, { scale: 1 }], { duration: 300, easing: OUT });
+  }
+}));
+
+$("#justtrack").addEventListener("click", () => {
+  S.goal = "track";
+  renderSetup();
+  renderNumber();
+});
+
+// ── the questions ────────────────────────────────────────────
+function renderSetup()
+{
+  $$("#goal .tile").forEach((t) => t.setAttribute("aria-pressed", t.dataset.goal === S.goal));
+  $$("#flags .row").forEach((r) => r.setAttribute("aria-pressed",
+    r.dataset.flag === "none" ? !S.flags.length : S.flags.includes(r.dataset.flag)));
+  $$("#body .tile").forEach((t) => t.setAttribute("aria-pressed", t.dataset.body === S.body));
+  $$("#move .tile").forEach((t) => t.setAttribute("aria-pressed", +t.dataset.level === S.level));
+  $("#movehelp").textContent = S.body === "a" ? `${MOVES[S.level - 1]} ${BODY_HELP}` : MOVES[S.level - 1];
+  for (const k of ["born", "h", "w"]) {
+    $(`#v-${k}`).textContent = S[k];
+  }
+}
+
+$("#goal").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tile");
+  if (!btn) return;
+  S.goal = btn.dataset.goal;
+  renderSetup();
+});
+$("#flags").addEventListener("click", (e) => {
+  const btn = e.target.closest(".row");
+  if (!btn) return;
+  const f = btn.dataset.flag;
+  if (f === "none") {
+    S.flags = [];
+  } else {
+    S.flags = S.flags.includes(f) ? S.flags.filter((x) => x !== f) : [...S.flags, f];
+  }
+  renderSetup();
+});
+$("#body").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tile");
+  if (!btn) return;
+  S.body = btn.dataset.body;
+  renderSetup();
+});
+$("#move").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tile");
+  if (!btn) return;
+  S.level = +btn.dataset.level;
+  renderSetup();
+});
+
+// − and + nudge by one; hold to run.
+function nudge(btn)
+{
+  const k = btn.dataset.f;
+  const [lo, hi] = LIMITS[k];
+  S[k] = Math.max(lo, Math.min(hi, S[k] + +btn.dataset.d));
+  renderSetup();
+}
+let hold = null;
+const stopHold = () => { clearTimeout(hold); hold = null; };
+$$(".step").forEach((btn) => {
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    nudge(btn);
+    stopHold();
+    const run = (ms) => { hold = setTimeout(() => { nudge(btn); run(Math.max(40, ms * 0.8)); }, ms); };
+    run(380);
+  });
+  // Keyboard presses arrive as a click with no pointer down.
+  btn.addEventListener("click", (e) => { if (e.detail === 0) nudge(btn); });
+});
+["pointerup", "pointercancel", "blur"].forEach((t) => addEventListener(t, stopHold));
+
+function resetSetup()
+{
+  press($("#oil"), $("#oil .tile"));
+  cancelAnimationFrame(counters.get($("#askkcal")));
+  $("#askkcal").textContent = "640";
+  S = structuredClone(DEFAULTS);
+  renderSetup();
+}
+resetSetup();
+
+// ── the button becomes the snap button ───────────────────────
+function rise(el, delay)
+{
+  el.animate([
+    { opacity: 0, transform: "translateY(14px)" },
+    { opacity: 1, transform: "translateY(0)" },
+  ], { duration: 520, delay, easing: OUT, fill: "backwards" });
+}
+
+function finish()
+{
+  const phone = $("#phone");
+  const done = $("#done");
+  const from = $("#cta").getBoundingClientRect();
+  const to = $("#snapbtn").getBoundingClientRect();
+  const base = phone.getBoundingClientRect();
+  quiet(slides[index]);
+  // The intro underneath is finished: keep focus and Tab out of it.
+  [$(".viewport"), $(".top"), $("#cta")].forEach((el) => (el.inert = true));
+  if (calm) {
+    done.classList.add("show", "live");
+    $("#snapbtn").focus();
+    return;
+  }
+
+  const m = document.createElement("div");
+  m.className = "morph";
+  phone.append(m);
+  const box = (r, radius) => ({
+    left: `${r.left - base.left}px`, top: `${r.top - base.top}px`,
+    width: `${r.width}px`, height: `${r.height}px`, borderRadius: radius,
+  });
+  const a = m.animate([box(from, "18px"), box(to, `${to.width / 2}px`)], { duration: 640, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" });
+  $("#cta").style.opacity = 0;
+  [$(".viewport"), $(".top"), $("#blob")].forEach((el) =>
+    el.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(0.96)" }], { duration: 320, easing: OUT, fill: "forwards" }));
+
+  a.onfinish = () => {
+    done.classList.add("show");
+    $("#snapbtn").focus({ preventScroll: true });
+    $(".snapbtn svg").animate([{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "scale(1)" }],
+      { duration: 480, easing: SPRING, fill: "backwards" });
+    $(".snapbtn .lbl").animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+      { duration: 420, delay: 80, easing: OUT, fill: "backwards" });
+    [...done.children].slice(1).forEach((el, i) => rise(el, 120 + i * 80));
+    m.remove();
+    setTimeout(() => done.classList.contains("show") && done.classList.add("live"), 500);
+  };
+}
+
+$("#snapbtn").addEventListener("click", (e) => {
+  e.currentTarget.animate([{ scale: 1 }, { scale: 0.92 }, { scale: 1 }], { duration: 260, easing: OUT });
+});
+
+function restart()
+{
+  const done = $("#done");
+  // Stop a finish still in flight, or it lands on the restarted intro.
+  $$(".morph").forEach((m) => { m.getAnimations().forEach((a) => a.cancel()); m.remove(); });
+  done.classList.remove("show", "live");
+  [$(".viewport"), $(".top"), $("#cta")].forEach((el) => (el.inert = false));
+  $("#cta").style.opacity = "";
+  [$(".viewport"), $(".top"), $("#blob")].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+  slides.forEach((s) => { s.classList.remove("seen"); quiet(s); });
+  resetSetup();
+  index = -1;
+  go(0, { instant: true });
+}
+$("#replay").addEventListener("click", restart);
+$("#restart").addEventListener("click", restart);
+
+// ── theme ────────────────────────────────────────────────────
+const root = document.documentElement;
+function theme(t)
+{
+  root.dataset.theme = t;
+  $("#theme").textContent = t === "dark" ? "Light" : "Dark";
+}
+theme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+$("#theme").addEventListener("click", () => theme(root.dataset.theme === "dark" ? "light" : "dark"));
+
+document.fonts.ready.then(() => go(0, { instant: true }));
+</script>
+</body>
+</html>
