@@ -1,5 +1,17 @@
 # nomnom
 
+> **Archived on 21 December 2026.** nomnom is retired: I now log meals by
+> chatting with an AI assistant bot, so the app had no job left. The live app
+> at nomnom.clupai.com and its database are shut down, and nothing here is
+> maintained. The write-up is in the Tempo case study:
+> https://samridhlimbu.com/projects/tempo#nomnom
+>
+> - `main` is the last version (v2): an Expo app for Android, a native SwiftUI
+>   iPhone app in `ios/`, and a Next.js JSON API.
+> - The August web app with its Claude MCP connector is in history up to
+>   commit `179d6d49`.
+> - Branches under `archive/` hold work that was never merged.
+
 Photo meal and scale logging for the Expo phone app. This project serves JSON
 at `/api/v1` and Better Auth at `/api/auth`; the phone app lives in `mobile/`.
 
