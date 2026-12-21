@@ -131,9 +131,10 @@ Nothing committed. Files are `git add -N`. Read `ios/README.md`.
   reinstalled on the iPhone.
 
 ## Left, in order
-0. Owner: say "commit and deploy" (push `ios-swift:main` deploys Vercel), set
-   `APPLE_SIGN_IN=1` on Vercel, make the App Store Connect record, then
-   `ios/testflight.sh upload` once the owner confirms the upload.
+0. Done 19 Nov 00:16: committed ab9222f9, pushed to main, deployed (Ready);
+   `APPLE_SIGN_IN=1` set on Vercel production and live (the endpoint checks
+   Apple tokens). Google keys are still not on Vercel. Left: owner makes the
+   App Store Connect record, then `ios/testflight.sh upload` once they confirm.
 1. Done: Xcode signed in. Signing now waits only on a connected phone.
 2. Done: installed on Samridh's iPhone (18 Nov). Owner still has to trust the
    developer (Settings > General > VPN & Device Management) before it opens.
