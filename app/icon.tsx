@@ -1,5 +1,5 @@
 /**
- * The app mark: a clay disc with a bite out of it. No wordmark — at 32 px a
+ * The app mark: a leaf-green disc with a bite out of it. No wordmark — at 32 px a
  * letterform is mud, and the bite reads at any size.
  *
  * Generated rather than drawn so there is one source for every size.
@@ -19,7 +19,7 @@ export default function Icon()
           width: "100%",
           height: "100%",
           display: "flex",
-          background: "#FDF7F2",
+          background: "#FAFBF3",
         }}
       >
         <div
@@ -30,7 +30,7 @@ export default function Icon()
             width: 384,
             height: 384,
             borderRadius: 384,
-            background: "#B0512F",
+            background: "#3B7529",
           }}
         />
         <div
@@ -41,7 +41,7 @@ export default function Icon()
             width: 176,
             height: 176,
             borderRadius: 176,
-            background: "#FDF7F2",
+            background: "#FAFBF3",
           }}
         />
       </div>

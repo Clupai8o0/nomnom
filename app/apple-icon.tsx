@@ -9,7 +9,7 @@ export default function AppleIcon()
 {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#FDF7F2" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#FAFBF3" }}>
         <div
           style={{
             position: "absolute",
@@ -18,7 +18,7 @@ export default function AppleIcon()
             width: 136,
             height: 136,
             borderRadius: 136,
-            background: "#B0512F",
+            background: "#3B7529",
           }}
         />
         <div
@@ -29,7 +29,7 @@ export default function AppleIcon()
             width: 62,
             height: 62,
             borderRadius: 62,
-            background: "#FDF7F2",
+            background: "#FAFBF3",
           }}
         />
       </div>

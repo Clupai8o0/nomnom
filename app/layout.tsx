@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FDF7F2" },
-    { media: "(prefers-color-scheme: dark)", color: "#201A17" },
+    { media: "(prefers-color-scheme: light)", color: "#FAFBF3" },
+    { media: "(prefers-color-scheme: dark)", color: "#171A11" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -33,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode })
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap"
         />
       </head>
       <body>

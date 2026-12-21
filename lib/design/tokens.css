@@ -1,39 +1,48 @@
-/* nomnom — Soft Kitchen tokens
+/* nomnom — Zest tokens
  * Sans only. No serif, no mono — tabular figures come from the sans itself.
- * Warm sand ground, softly shadowed surfaces, no rules or borders.
+ * Colour comes from the food, not the kitchen: leaf, peel, lemon on a pale
+ * pith ground. Softly shadowed surfaces, no rules or borders.
+ *
+ * Each hue has one job and keeps it:
+ *   leaf   accent and on-track — the meter, the trend, anything logged
+ *   peel   over target, and anything gone wrong — the only warm red
+ *   lemon  never touches text; it is a ground and an illustration fill
+ *
  * All pairs verified against WCAG 2.1 AA; ratios in comments.
  */
 
 :root {
   /* ── ground + surfaces ─────────────────────────────────── */
-  --sand:        #FDF7F2;
-  --surface:     #FFFCF8;
-  --sunk:        #F5EBE2;
+  --pith:        #FAFBF3;  /* off-white with a faint green cast */
+  --surface:     #FFFFFF;
+  --sunk:        #EDF0DF;
 
-  --ink:         #3B2E27;  /* 12.3:1 on sand — warm cocoa, never pure black */
-  --ink-2:       #705E54;  /*  5.8:1 */
-  --ink-muted:   #8E7C6C;  /*  3.8:1 — large text and decoration only */
-  --line:        #EEE0D4;  /* used sparingly; space separates, not borders */
+  --ink:         #22271C;  /* 14.5:1 on pith — olive black, never pure black */
+  --ink-2:       #4A5341;  /*  7.7:1 */
+  --ink-muted:   #656F5C;  /*  5.1:1 — and 4.7:1 on the lemon ground, which is
+                              the lightest surface a label ever sits on */
+  --line:        #E7ECDA;  /* used sparingly; space separates, not borders */
 
-  --clay:        #B0512F;  /*  4.9:1 — accent, text-safe */
-  --clay-soft:   #F7DCCC;  /* fills, chips, illustration ground */
-  --apricot:     #F0A374;  /* decorative fills only — never text */
-  --moss:        #4E7B5A;  /*  4.6:1 — on track */
-  --moss-soft:   #DFEADF;
+  --leaf:        #3B7529;  /*  5.4:1 on pith, 4.7:1 inside a leaf-soft chip */
+  --leaf-soft:   #E2F0D8;  /* fills, chips, illustration ground */
+  --peel:        #BC4235;  /*  5.1:1 — over target and anything gone wrong */
+  --lemon:       #F2C63D;  /* decorative fills only — never text */
+  --lemon-soft:  #FBF1D2;  /* the momentum ground, so it is not a third green */
 
   /* ── illustration fills ────────────────────────────────── */
   /* The plates track the palette rather than repeating it, so one edit
-     recolours the pictures. Only the softest fill differs, and only in the
-     dark theme: a chip merely has to sit under text, but a shape has to be
-     seen at all. */
-  --art-soft:   var(--clay-soft);
-  --art-mid:    var(--apricot);
-  --art-strong: var(--clay);
-  --art-leaf:   var(--moss);
+     recolours the pictures. The rasters in art/ stay in their original
+     colours forever; these four tokens are what re-paints them.
+     Only the softest fill differs, and only in the dark theme: a chip
+     merely has to sit under text, but a shape has to be seen at all. */
+  --art-soft:   var(--leaf-soft);
+  --art-mid:    var(--lemon);
+  --art-strong: var(--peel);
+  --art-leaf:   var(--leaf);
 
   /* ── type ──────────────────────────────────────────────── */
-  --font-display: 'Gabarito', ui-rounded, system-ui, sans-serif;
-  --font-ui:      'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
+  --font-ui:      'Nunito Sans', ui-sans-serif, system-ui, sans-serif;
 
   --text-2xs: 0.6875rem;
   --text-xs:  0.75rem;
@@ -53,70 +62,82 @@
   --s-1: 0.25rem;  --s-2: 0.5rem;  --s-3: 0.75rem;  --s-4: 1rem;
   --s-5: 1.25rem;  --s-6: 1.5rem;  --s-8: 2rem;     --s-12: 3rem;  --s-16: 4rem;
 
-  /* ── radius — soft throughout ──────────────────────────── */
+  /* ── radius — rounder than Soft Kitchen, to match the type ─ */
   --r-chip:  999px;
-  --r-row:   14px;
-  --r-card:  20px;
-  --r-sheet: 28px;
+  --r-row:   18px;
+  --r-card:  24px;
+  --r-sheet: 32px;
 
-  /* ── elevation — warm-tinted, low, never grey ──────────── */
+  /* ── elevation — olive-tinted, low, never grey ─────────── */
   --elev-0: none;
-  --elev-1: 0 1px 2px rgb(59 46 39 / 0.04), 0 4px 12px -6px rgb(59 46 39 / 0.07);
-  --elev-2: 0 2px 4px rgb(59 46 39 / 0.05), 0 12px 28px -10px rgb(59 46 39 / 0.12);
-  --elev-3: 0 24px 48px -16px rgb(59 46 39 / 0.20);
-  --scrim:  rgb(59 46 39 / 0.42);
+  --elev-1: 0 1px 2px rgb(34 39 28 / 0.05), 0 4px 12px -6px rgb(34 39 28 / 0.09);
+  --elev-2: 0 2px 4px rgb(34 39 28 / 0.06), 0 12px 28px -10px rgb(34 39 28 / 0.14);
+  --elev-3: 0 24px 48px -16px rgb(34 39 28 / 0.22);
+  --scrim:  rgb(34 39 28 / 0.42);
 
-  /* ── motion — soft spring, not linear ──────────────────── */
-  --dur-in:  220ms;
-  --dur-out: 150ms;   /* exits ~70% of enters */
-  --ease-in:  cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-out: cubic-bezier(0.4, 0, 1, 1);
+  /* ── motion ────────────────────────────────────────────────
+     Named for the job, not for the curve, because the curve for
+     arriving IS an ease-out: it starts fast, so the interface has
+     already answered by the time you notice you asked. Nothing here
+     uses a CSS ease-in shape on the way in; that delays movement at
+     the exact moment someone is watching for it.
+
+       enter  arriving, and any press feedback
+       exit   leaving, which may start slow because nobody is waiting
+       move   travelling across the screen and staying there  */
+  --dur-in:   220ms;
+  --dur-out:  150ms;  /* exits ~70% of enters */
+  --dur-press: 120ms; /* feedback has to land inside the tap */
+  --ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-exit:  cubic-bezier(0.4, 0, 1, 1);
+  --ease-move:  cubic-bezier(0.77, 0, 0.175, 1);
 
   --tap-min: 44px;
 }
 
-/* ── dark — a warm dusk, not an inversion ─────────────────── */
+/* ── dark — a kitchen garden at night, not an inversion ───── */
 :root[data-theme="dark"] {
-  --sand:      #201A17;
-  --surface:   #2B2320;
-  --sunk:      #191412;
+  --pith:       #171A11;
+  --surface:    #212516;
+  --sunk:       #0F1109;
 
-  --ink:       #F7EFE8;  /* 15.1:1 */
-  --ink-2:     #C3B2A6;  /*  8.5:1 */
-  --ink-muted: #8C7C71;  /*  4.2:1 */
-  --line:      #3B302B;
+  --ink:        #F2F5E9;  /* 15.4:1 */
+  --ink-2:      #B7BFA8;  /*  9.3:1 */
+  --ink-muted:  #8D957F;  /*  5.7:1 */
+  --line:       #2C3220;
 
-  --clay:      #F09468;  /*  7.5:1 */
-  --clay-soft: #3A2620;
-  --apricot:   #C97A50;
-  --moss:      #8FBE9B;  /*  8.2:1 */
-  --moss-soft: #243026;
-  --art-soft:  #4F3A32;  /* lifted off #3A2620, which vanishes on the dusk ground */
+  --leaf:       #9FD186;  /* 10.0:1 */
+  --leaf-soft:  #22301A;
+  --peel:       #F0907F;
+  --lemon:      #F5D468;
+  --lemon-soft: #2A2612;
 
-  --elev-1: 0 1px 2px rgb(0 0 0 / 0.24), 0 4px 12px -6px rgb(0 0 0 / 0.36);
-  --elev-2: 0 2px 4px rgb(0 0 0 / 0.28), 0 12px 28px -10px rgb(0 0 0 / 0.46);
-  --elev-3: 0 24px 48px -16px rgb(0 0 0 / 0.60);
+  --art-soft:   #3B4A2C;  /* lifted off #22301A, which vanishes on the night ground */
+
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.26), 0 4px 12px -6px rgb(0 0 0 / 0.38);
+  --elev-2: 0 2px 4px rgb(0 0 0 / 0.30), 0 12px 28px -10px rgb(0 0 0 / 0.48);
+  --elev-3: 0 24px 48px -16px rgb(0 0 0 / 0.62);
   --scrim:  rgb(0 0 0 / 0.60);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --sand:      #201A17;
-    --surface:   #2B2320;
-    --sunk:      #191412;
-    --ink:       #F7EFE8;
-    --ink-2:     #C3B2A6;
-    --ink-muted: #8C7C71;
-    --line:      #3B302B;
-    --clay:      #F09468;
-    --clay-soft: #3A2620;
-    --apricot:   #C97A50;
-    --moss:      #8FBE9B;
-    --moss-soft: #243026;
-    --art-soft:  #4F3A32;
-    --elev-1: 0 1px 2px rgb(0 0 0 / 0.24), 0 4px 12px -6px rgb(0 0 0 / 0.36);
-    --elev-2: 0 2px 4px rgb(0 0 0 / 0.28), 0 12px 28px -10px rgb(0 0 0 / 0.46);
-    --elev-3: 0 24px 48px -16px rgb(0 0 0 / 0.60);
+    --pith:       #171A11;
+    --surface:    #212516;
+    --sunk:       #0F1109;
+    --ink:        #F2F5E9;
+    --ink-2:      #B7BFA8;
+    --ink-muted:  #8D957F;
+    --line:       #2C3220;
+    --leaf:       #9FD186;
+    --leaf-soft:  #22301A;
+    --peel:       #F0907F;
+    --lemon:      #F5D468;
+    --lemon-soft: #2A2612;
+    --art-soft:   #3B4A2C;
+    --elev-1: 0 1px 2px rgb(0 0 0 / 0.26), 0 4px 12px -6px rgb(0 0 0 / 0.38);
+    --elev-2: 0 2px 4px rgb(0 0 0 / 0.30), 0 12px 28px -10px rgb(0 0 0 / 0.48);
+    --elev-3: 0 24px 48px -16px rgb(0 0 0 / 0.62);
     --scrim:  rgb(0 0 0 / 0.60);
   }
 }

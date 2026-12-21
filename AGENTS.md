@@ -59,8 +59,10 @@ of logic, move that logic into `lib/services` — the other front door needs it 
 - **The illustrations are generated, then traced.** `pnpm art` calls Gemini with
   a committed style reference (`art/reference.jpg`), quantises each result onto
   the token palette, traces it one colour at a time and writes
-  `app/art/plates.tsx` with `var(--art-*)` fills — which is what makes the dusk
-  theme recolour the pictures. Regenerating the reference changes the whole set;
+  `app/art/plates.tsx` with `var(--art-*)` fills — which is what makes a theme
+  recolour the pictures. `PALETTE` in that script describes the committed
+  rasters, not the current theme: leave it alone and repoint `--art-*` instead.
+  Regenerating the reference changes the whole set;
   `--trace` re-derives the components from the committed rasters and calls nothing.
 - **Discovery needs a rewrite for one document and a redirect for the others.**
   Better Auth registers `/.well-known/oauth-protected-resource` at the site root

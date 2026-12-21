@@ -12,7 +12,7 @@
   color: var(--ink);
   box-shadow: var(--elev-3);
   overflow-y: auto;
-  animation: rise var(--dur-in) var(--ease-in);
+  animation: rise var(--dur-in) var(--ease-enter);
 }
 
 @media (min-width: 34rem) {
@@ -24,6 +24,12 @@
 
 .sheet::backdrop {
   background: var(--scrim);
+  animation: dim var(--dur-in) var(--ease-enter);
+}
+
+@keyframes dim {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 @keyframes rise {
@@ -32,7 +38,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet { animation: none; }
+  .sheet,
+  .sheet::backdrop { animation: none; }
 }
 
 .head {
@@ -56,9 +63,14 @@
 .close {
   font-family: var(--font-display);
   font-weight: 600;
-  color: var(--clay);
+  color: var(--leaf);
   padding: 0 var(--s-2);
   flex-shrink: 0;
+  transition: transform var(--dur-press) var(--ease-enter);
+}
+
+.close:active {
+  transform: scale(0.94);
 }
 
 .items {
@@ -99,9 +111,19 @@
   flex-shrink: 0;
 }
 
+.remove,
+.swap {
+  transition: color var(--dur-press) var(--ease-enter);
+}
+
 .remove:hover,
 .swap:hover {
-  color: var(--clay);
+  color: var(--leaf);
+}
+
+.remove:active,
+.swap:active {
+  opacity: 0.7;
 }
 
 .amount {
@@ -160,8 +182,8 @@
 }
 
 .chipSoft {
-  background: var(--clay-soft);
-  color: var(--clay);
+  background: var(--leaf-soft);
+  color: var(--leaf);
 }
 
 .swapPanel {
@@ -206,7 +228,7 @@
 }
 
 .error {
-  color: var(--clay);
+  color: var(--peel);
   font-size: var(--text-sm);
   margin-top: var(--s-4);
 }
@@ -230,6 +252,10 @@
   padding: var(--s-2) 0;
 }
 
+.quiet {
+  transition: color var(--dur-press) var(--ease-enter);
+}
+
 .quiet:hover {
   color: var(--ink-2);
 }
@@ -237,12 +263,17 @@
 /* Destructive, so it is the only red thing on the screen and it never sits
    where "Done" sits. */
 .danger {
-  background: var(--clay);
-  color: var(--sand);
+  background: var(--peel);
+  color: var(--pith);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: var(--text-sm);
   border-radius: var(--r-chip);
   padding: var(--s-2) var(--s-5);
   min-height: 0;
+  transition: transform var(--dur-press) var(--ease-enter);
+}
+
+.danger:active {
+  transform: scale(0.97);
 }

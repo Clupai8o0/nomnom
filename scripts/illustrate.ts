@@ -8,9 +8,10 @@
  *   deliberate act (`--reset`), because it changes the whole set.
  *
  *   Dark mode. The art is flat colour with no texture, so each raster is
- *   quantised back onto the exact token palette, traced one colour at a time,
- *   and emitted as an SVG whose fills are `var(--clay)` and friends. The dusk
- *   theme then recolours the pictures for free, which no PNG can do.
+ *   quantised back onto the fixed raster palette below, traced one colour at a
+ *   time, and emitted as an SVG whose fills are `var(--art-*)`. Both themes —
+ *   and any future palette — then recolour the pictures for free, which no PNG
+ *   can do.
  *
  * Layers are cumulative — layer n covers every colour from n outwards — so
  * neighbouring shapes overlap instead of abutting and no hairline seams open up
@@ -48,16 +49,16 @@ const TRACE_WIDTH = 1024;
 // Appended verbatim to every prompt. Change it and the set changes; run
 // `--reset --force` and look at all of them together.
 
-const STYLE = `Flat cut-paper illustration with no outlines and no strokes: every edge is a hard boundary where one flat colour meets another. Interior detail is SUBTRACTED, never drawn — a shape in the exact background colour is laid over a fill to cut into it, and its edge stays a clean geometric arc. Compass-and-ruler geometry only: true circles, circular arcs, capsules, rounded rectangles, rounded terminals. No sharp points, no thin lines, no freehand curves. One subject, no scene, no ground line, no horizon, centred with even margins of at least 12 percent. Completely unlit: no shadow, no soft edge, no gradient, no blur, no glow, no grain, no texture, no highlight, no rim light. Depth comes only from which shape overlaps which. Orthographic, straight-on or exactly top-down, never perspective. Absolutely no text, letters, numerals or logos. Exactly these colours and no others: background sand #FDF7F2; clay-soft #F7DCCC; apricot #F0A374; clay #B0512F; and at most one small moss green #4E7B5A accent. Four to nine shapes total, and clay #B0512F must carry at least a quarter of the subject so the picture still reads when the palette is inverted for a dark background.`;
+const STYLE = `Flat cut-paper illustration with no outlines and no strokes: every edge is a hard boundary where one flat colour meets another. Interior detail is SUBTRACTED, never drawn — a shape in the exact background colour is laid over a fill to cut into it, and its edge stays a clean geometric arc. Compass-and-ruler geometry only: true circles, circular arcs, capsules, rounded rectangles, rounded terminals. No sharp points, no thin lines, no freehand curves. One subject, no scene, no ground line, no horizon, centred with even margins of at least 12 percent. Completely unlit: no shadow, no soft edge, no gradient, no blur, no glow, no grain, no texture, no highlight, no rim light. Depth comes only from which shape overlaps which. Orthographic, straight-on or exactly top-down, never perspective. Absolutely no text, letters, numerals or logos. Exactly these colours and no others: background pith #FAFBF3; leaf-soft #CDE5BC; lemon #F2C63D; peel #BC4235; and at most one small deep leaf green #3B7529 accent. Four to nine shapes total, and peel #BC4235 must carry at least a quarter of the subject so the picture still reads when the palette is inverted for a dark background.`;
 
 const AVOID = `outlines, strokes, keylines, hairlines, sketch marks, hand-drawn wobble, watercolour, brush texture, grain, noise, halftone, crosshatching, stippling; gradients, glows, drop shadows, cast shadows, soft edges, blurs, bevels, embossing, highlights, reflections, ambient occlusion; 3D render, isometric, perspective, photorealism, clip art, stock vector look; faces, eyes, smiles, mascots, characters, anthropomorphised food, human figures, hands; badges, ribbons, trophies, confetti, sparkles, stars, bursts, checkmarks, arrows, speech bubbles, progress bars; text, letters, numerals, logos, watermarks, screenshots, user interface chrome; borders, frames, vignettes, background patterns, horizons, table tops, steam, crumbs, scatter detail; blue, teal, purple, pink, yellow, grey, black, white, neon, pastel rainbow; more than nine shapes`;
 
 /**
  * The style, and the reason it is this and not something else: it is the app
- * mark — a clay disc with a circular bite — drawn at illustration scale, so
+ * mark — a leaf-green disc with a circular bite — drawn at illustration scale, so
  * every later plate inherits the mark's own vocabulary.
  */
-const REFERENCE = `An apple seen straight on. A large clay #B0512F circle is the fruit. One perfect circle of the exact background sand #FDF7F2, the same colour as the empty page around the drawing, overlaps the fruit's right edge and cuts a clean circular bite out of it — it is a hole, not a disc lying on top. A clay-soft #F7DCCC capsule, rounded at both ends, is the stalk rising from the top. One moss #4E7B5A rounded-almond leaf sits beside the stalk. An apricot #F0A374 crescent sits inside the fruit at the lower left, made where a second circle overlaps.`;
+const REFERENCE = `An apple seen straight on. A large peel #BC4235 circle is the fruit. One perfect circle of the exact background pith #FAFBF3, the same colour as the empty page around the drawing, overlaps the fruit's right edge and cuts a clean circular bite out of it — it is a hole, not a disc lying on top. A leaf-soft #CDE5BC capsule, rounded at both ends, is the stalk rising from the top. One deep leaf #3B7529 rounded-almond leaf sits beside the stalk. An lemon #F2C63D crescent sits inside the fruit at the lower left, made where a second circle overlaps.`;
 
 type Plate = { slug: string; component: string; aspect: string; subject: string };
 
@@ -66,25 +67,25 @@ const PLATES: Plate[] = [
     slug: "hero",
     component: "Photo",
     aspect: "1:1",
-    subject: `A phone lying flat, seen from exactly overhead: one tall clay-soft #F7DCCC rounded rectangle, upright, occupying the middle of the square. Centred on the upper two-thirds of it, a clay #B0512F circle — a plate of food — with one perfect circle of the exact background sand #FDF7F2 overlapping its upper-right edge, cutting a clean circular bite clean through both the plate and the phone beneath it, so the sand of the page shows through the hole. Below the circle, one apricot #F0A374 capsule lying horizontally, rounded at both ends, about half the circle's width. One small moss #4E7B5A capsule below and to the left of it, a third that width.`,
+    subject: `A phone lying flat, seen from exactly overhead: one tall leaf-soft #CDE5BC rounded rectangle, upright, occupying the middle of the square. Centred on the upper two-thirds of it, a peel #BC4235 circle — a plate of food — with one perfect circle of the exact background pith #FAFBF3 overlapping its upper-right edge, cutting a clean circular bite clean through both the plate and the phone beneath it, so the pith of the page shows through the hole. Below the circle, one lemon #F2C63D capsule lying horizontally, rounded at both ends, about half the circle's width. One small deep leaf #3B7529 capsule below and to the left of it, a third that width.`,
   },
   {
     slug: "search",
     component: "Nine",
     aspect: "1:1",
-    subject: `Nine identical capsules, rounded at both ends, laid out in three even rows of three on the sand background, like a list of search results. Eight of them are clay-soft #F7DCCC. The one in the middle of the middle row is clay #B0512F, and one perfect circle of the exact background sand #FDF7F2 overlaps its right end, cutting a clean circular bite out of it so the page shows through. Even gaps, all nine the same size, nothing else in the picture.`,
+    subject: `Nine identical capsules, rounded at both ends, laid out in three even rows of three on the pith background, like a list of search results. Eight of them are leaf-soft #CDE5BC. The one in the middle of the middle row is peel #BC4235, and one perfect circle of the exact background pith #FAFBF3 overlaps its right end, cutting a clean circular bite out of it so the page shows through. Even gaps, all nine the same size, nothing else in the picture.`,
   },
   {
     slug: "scale",
     component: "Scale",
     aspect: "1:1",
-    subject: `A kitchen scale seen straight on from the front, five shapes. A wide clay-soft #F7DCCC rounded rectangle lies flat across the lower half — the body of the scale. Standing centred on top of it, one large clay #B0512F circle. One perfect circle of the exact background sand #FDF7F2 overlaps that circle's upper-right edge and cuts a clean circular bite out of it, so the page shows through the hole. Inside the clay-soft body, near its lower edge, one apricot #F0A374 capsule lies horizontally, rounded at both ends, about a third of the body's width. One small moss #4E7B5A capsule rests on top of the clay circle, tilted. No wedges, no pie shapes, no dial.`,
+    subject: `A kitchen scale seen straight on from the front, five shapes. A wide leaf-soft #CDE5BC rounded rectangle lies flat across the lower half — the body of the scale. Standing centred on top of it, one large peel #BC4235 circle. One perfect circle of the exact background pith #FAFBF3 overlaps that circle's upper-right edge and cuts a clean circular bite out of it, so the page shows through the hole. Inside the leaf-soft body, near its lower edge, one lemon #F2C63D capsule lies horizontally, rounded at both ends, about a third of the body's width. One small deep leaf #3B7529 capsule rests on top of the peel circle, tilted. No wedges, no pie shapes, no dial.`,
   },
   {
     slug: "days",
     component: "Days",
     aspect: "3:2",
-    subject: `A bar chart made of shapes, seen straight on. Fourteen upright clay #B0512F capsules of identical width, rounded at top and bottom, standing side by side in a single row with equal gaps, every bottom end level with the others along one invisible baseline. Their heights vary; two near the middle are much taller than the rest and one is very short. There are no gaps in the row — all fourteen positions are filled. One long apricot #F0A374 capsule lies perfectly horizontal across the middle of them, rounded at both ends, running the full width, passing straight over the two tall ones without bending. One perfect circle of the exact background sand #FDF7F2 overlaps the very top of the tallest capsule and cuts a clean circular bite out of it. Nothing floats free; every shape touches another.`,
+    subject: `A bar chart made of shapes, seen straight on. Fourteen upright peel #BC4235 capsules of identical width, rounded at top and bottom, standing side by side in a single row with equal gaps, every bottom end level with the others along one invisible baseline. Their heights vary; two near the middle are much taller than the rest and one is very short. There are no gaps in the row — all fourteen positions are filled. One long lemon #F2C63D capsule lies perfectly horizontal across the middle of them, rounded at both ends, running the full width, passing straight over the two tall ones without bending. One perfect circle of the exact background pith #FAFBF3 overlaps the very top of the tallest capsule and cuts a clean circular bite out of it. Nothing floats free; every shape touches another.`,
   },
 ];
 
@@ -93,13 +94,24 @@ const PLATES: Plate[] = [
  * earlier one, so this order decides which of two touching shapes owns the
  * boundary pixel — never more than that, because quantising partitions the
  * image and the regions cannot really overlap.
+ *
+ * These hexes describe the committed rasters in art/, NOT the current theme.
+ * They are the colours the prompts above ask Gemini for, and they must keep
+ * matching the JPEGs on disk or the trace finds nothing. Recolouring the app
+ * is done in tokens.css, by pointing `--art-*` somewhere new — you only touch
+ * this list when you regenerate the rasters themselves.
+ *
+ * The soft green here is deeper than `--leaf-soft` on purpose. Quantising is
+ * nearest-neighbour, so a pale fill sitting too close to the ground gets read
+ * as ground and the shape disappears; the token is what paints the final SVG,
+ * so the raster is free to be more separable than the palette it maps to.
  */
 const PALETTE = [
-  { token: null, rgb: [0xFD, 0xF7, 0xF2] },        // sand — never painted
-  { token: "--art-soft", rgb: [0xF7, 0xDC, 0xCC] },
-  { token: "--art-mid", rgb: [0xF0, 0xA3, 0x74] },
-  { token: "--art-strong", rgb: [0xB0, 0x51, 0x2F] },
-  { token: "--art-leaf", rgb: [0x4E, 0x7B, 0x5A] },
+  { token: null, rgb: [0xFA, 0xFB, 0xF3] },        // the raster ground — never painted
+  { token: "--art-soft", rgb: [0xCD, 0xE5, 0xBC] },
+  { token: "--art-mid", rgb: [0xF2, 0xC6, 0x3D] },
+  { token: "--art-strong", rgb: [0xBC, 0x42, 0x35] },
+  { token: "--art-leaf", rgb: [0x3B, 0x75, 0x29] },
 ];
 
 // ── machinery ─────────────────────────────────────────────────
@@ -304,9 +316,9 @@ async function main()
 
   await writeFile(COMPONENT, `/* Generated by \`pnpm art\` from art/*.jpg — do not edit.
  *
- * Flat colour traced one token at a time, so the dusk theme recolours the
- * pictures along with everything else. The sand ground is never painted: the
- * page shows through it, which is what makes a bite read as a hole.
+ * Flat colour traced one token at a time, so a theme recolours the pictures
+ * along with everything else. The ground is never painted: the page shows
+ * through it, which is what makes a bite read as a hole.
  */
 
 ${components.join("\n\n")}

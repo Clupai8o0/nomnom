@@ -71,12 +71,12 @@
 .meterFill {
   height: 100%;
   border-radius: var(--r-chip);
-  background: var(--clay);
-  transition: width var(--dur-in) var(--ease-in);
+  background: var(--leaf);
+  transition: width var(--dur-in) var(--ease-move);
 }
 
 .meterFillOver {
-  background: var(--apricot);
+  background: var(--peel);
 }
 
 .macros {
@@ -134,11 +134,21 @@
   display: flex;
   align-items: center;
   gap: var(--s-4);
-  transition: transform var(--dur-out) var(--ease-out);
+  transition: transform var(--dur-press) var(--ease-enter),
+              box-shadow var(--dur-press) var(--ease-enter);
+}
+
+/* Hover only where there is a pointer. On a touch screen :hover sticks after
+   the tap and the row stays lit until you touch something else. */
+@media (hover: hover) {
+  .row:hover {
+    box-shadow: var(--elev-2);
+  }
 }
 
 .row:active {
-  transform: scale(0.99);
+  transform: scale(0.98);
+  box-shadow: var(--elev-1);
 }
 
 .rowMain {
@@ -174,8 +184,8 @@
 }
 
 .chipSoft {
-  background: var(--clay-soft);
-  color: var(--clay);
+  background: var(--leaf-soft);
+  color: var(--leaf);
 }
 
 .rowKcal {
@@ -185,7 +195,7 @@
 }
 
 .momentum {
-  background: var(--moss-soft);
+  background: var(--lemon-soft);
   border-radius: var(--r-card);
   padding: var(--s-5) var(--s-6);
   display: flex;
@@ -215,7 +225,7 @@
 .pip {
   aspect-ratio: 1;
   border-radius: 3px;
-  background: var(--moss);
+  background: var(--leaf);
 }
 
 .pipOff {
@@ -249,13 +259,13 @@
    are a wash of it — clay-soft flips to a near-surface brown in dark mode and
    the bars disappear. */
 .chartBar {
-  fill: var(--clay);
+  fill: var(--leaf);
   fill-opacity: 0.24;
 }
 
 .chartLine {
   fill: none;
-  stroke: var(--clay);
+  stroke: var(--leaf);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -291,6 +301,7 @@
   color: var(--ink-muted);
   font-size: var(--text-sm);
   padding: var(--s-2) var(--s-4);
+  transition: color var(--dur-press) var(--ease-enter);
 }
 
 .signOut:hover {
@@ -316,6 +327,9 @@
   padding: var(--s-2) var(--s-4);
   border-radius: var(--r-chip);
   min-height: var(--tap-min);
+  transition: color var(--dur-press) var(--ease-enter),
+              background var(--dur-press) var(--ease-enter),
+              transform var(--dur-press) var(--ease-enter);
 }
 
 .footerLink:hover {
@@ -323,11 +337,15 @@
   background: var(--sunk);
 }
 
+.footerLink:active {
+  transform: scale(0.97);
+}
+
 .badge {
   font-size: var(--text-2xs);
   font-variant-numeric: tabular-nums;
-  background: var(--clay-soft);
-  color: var(--clay);
+  background: var(--leaf-soft);
+  color: var(--leaf);
   border-radius: var(--r-chip);
   padding: 1px var(--s-2);
 }

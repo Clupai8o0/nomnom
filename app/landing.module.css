@@ -1,6 +1,10 @@
-/* The public page. Same tokens as the app, wider measure and a bigger voice —
+/* The public page. Same tokens as the app, wider measure and a bigger voice:
  * a landing page that looked like a different product would be its own kind of
- * lie about what you are signing up to. */
+ * lie about what you are signing up to.
+ *
+ * Five sections, five shapes. Nothing here invents a colour, a face or a
+ * radius the app does not already own; the only thing turned up is scale.
+ */
 
 .page {
   max-width: 68rem;
@@ -35,6 +39,7 @@
   min-height: var(--tap-min);
   display: inline-flex;
   align-items: center;
+  transition: background var(--dur-out) var(--ease-exit), color var(--dur-out) var(--ease-exit);
 }
 
 .signIn:hover {
@@ -45,6 +50,12 @@
 /* ── hero ────────────────────────────────────────────────── */
 
 .hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+.heroBottom {
   display: grid;
   gap: var(--s-8);
   align-items: center;
@@ -54,24 +65,22 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-5);
-  max-width: 34rem;
+  max-width: 30rem;
 }
 
+/* Four elements and no more: the headline, one line under it, the three
+   things people actually want to know, and the way in. */
 .h1 {
-  font-size: clamp(2.5rem, 8vw, 4.25rem);
+  font-size: clamp(2.75rem, 8vw, 5.5rem);
   font-weight: 700;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.045em;
+  max-width: 18ch;
 }
 
 .lede {
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   color: var(--ink-2);
-  max-width: 28rem;
-}
-
-.body {
-  color: var(--ink-2);
-  max-width: 32rem;
+  max-width: 26rem;
 }
 
 .facts {
@@ -83,8 +92,8 @@
 }
 
 .fact {
-  background: var(--clay-soft);
-  color: var(--clay);
+  background: var(--leaf-soft);
+  color: var(--leaf);
   border-radius: var(--r-chip);
   padding: var(--s-1) var(--s-4);
   font-size: var(--text-sm);
@@ -98,73 +107,88 @@
   min-height: var(--tap-min);
   padding: 0 var(--s-6);
   border-radius: var(--r-chip);
-  background: var(--clay);
-  color: var(--sand);
+  background: var(--leaf);
+  color: var(--pith);
   font-weight: 600;
   text-decoration: none;
-  transition: transform var(--dur-out) var(--ease-out);
+  transition: transform var(--dur-press) var(--ease-enter), box-shadow var(--dur-in) var(--ease-enter);
+}
+
+.jump:hover {
+  box-shadow: var(--elev-2);
 }
 
 .jump:active {
   transform: scale(0.98);
 }
 
-/* Every plate carries its own generous margin, so it needs less room than a
-   photograph would. Small on a phone, where it is competing with the words for
-   a screen's worth of attention. */
-.art {
+/* ── the pictures ────────────────────────────────────────── */
+
+/* Each plate carries its own generous margin, so it needs less room than a
+   photograph would. Size is the thing that varies: the point a section is
+   making decides how much of the page its picture gets. */
+.heroArt,
+.stepArt,
+.partsArt,
+.streakArt {
   width: 100%;
-  max-width: 16rem;
   height: auto;
+  display: block;
+}
+
+.heroArt {
+  max-width: 20rem;
   justify-self: center;
 }
 
-/* ── bands ───────────────────────────────────────────────── */
-
-.band {
-  display: grid;
-  gap: var(--s-8);
-  align-items: center;
+.stepArt {
+  max-width: 13rem;
+  margin: var(--s-2) 0;
 }
 
-.bandCopy {
+.partsArt {
+  max-width: 11rem;
+}
+
+/* ── the comparison ──────────────────────────────────────── */
+
+.compare {
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
-  max-width: 36rem;
+  gap: var(--s-6);
 }
 
 .h2 {
   font-size: clamp(1.75rem, 4.5vw, 2.5rem);
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
+  max-width: 22ch;
 }
 
-.sub {
-  font-size: var(--text-lg);
-  color: var(--clay);
-  font-weight: 500;
-  max-width: 30rem;
-}
-
-/* ── the two detail shapes ───────────────────────────────── */
-
-/* Before and after, as two stacks rather than a table: the point is that one
-   of them is four words long. */
-.compare {
+.compareGrid {
   display: grid;
-  gap: var(--s-3);
-  margin-top: var(--s-2);
+  gap: var(--s-4);
 }
 
-.step {
-  background: var(--surface);
+.before,
+.now {
   border-radius: var(--r-card);
-  box-shadow: var(--elev-1);
-  padding: var(--s-5) var(--s-6);
+  padding: var(--s-6);
   display: flex;
   flex-direction: column;
-  gap: var(--s-2);
+  gap: var(--s-3);
+}
+
+/* The long way round sits in the sunk colour, the short way round sits on a
+   raised surface. You can tell which one the page prefers with the sound off. */
+.before {
+  background: var(--sunk);
+}
+
+.now {
+  background: var(--surface);
+  box-shadow: var(--elev-2);
+  justify-content: center;
 }
 
 .stepLabel {
@@ -177,22 +201,41 @@
 .stepBody {
   color: var(--ink-2);
   font-size: var(--text-sm);
+  max-width: 34ch;
 }
 
 .stepNow {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  color: var(--ink);
+  font-size: clamp(2.5rem, 7vw, 3.75rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: var(--leaf);
 }
 
-/* Who does what. A list, not a grid — four rows that each name a different
-   party, including the one that is allowed to give up. */
+/* ── the arithmetic ──────────────────────────────────────── */
+
 .parts {
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
-  margin-top: var(--s-2);
+  gap: var(--s-6);
+}
+
+.evidence {
+  display: grid;
+  gap: var(--s-6);
+  align-items: center;
+  justify-items: start;
+}
+
+/* Four rows that each name a different party, including the one that is
+   allowed to give up. Two columns on a wide screen, because the names are
+   short and the answers are not. */
+.partList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  margin: 0;
 }
 
 .part {
@@ -203,12 +246,14 @@
 .partWho {
   font-family: var(--font-display);
   font-weight: 600;
-  color: var(--clay);
+  color: var(--leaf);
 }
 
 .partWhat {
   color: var(--ink-2);
   font-size: var(--text-sm);
+  margin: 0;
+  max-width: 44ch;
 }
 
 /* A line of the chat, quoted. Made-up numbers, said so. */
@@ -225,6 +270,7 @@
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 500;
+  max-width: 40ch;
 }
 
 .quoteNote {
@@ -232,37 +278,38 @@
   color: var(--ink-muted);
 }
 
-.notes {
-  list-style: none;
-  padding: 0;
+/* ── the streak, at full width ───────────────────────────── */
+
+.streak {
   display: flex;
   flex-direction: column;
-  gap: var(--s-3);
-  margin-top: var(--s-2);
+  gap: var(--s-4);
+  align-items: center;
+  text-align: center;
 }
 
-.note {
+.h2Wide {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  max-width: 18ch;
+}
+
+.streakLine {
   color: var(--ink-2);
-  font-size: var(--text-sm);
-  padding-left: var(--s-5);
-  position: relative;
+  font-size: var(--text-lg);
+  max-width: 44ch;
 }
 
-.note::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.6em;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--clay-soft);
+.streakArt {
+  max-width: 34rem;
+  margin-top: var(--s-2);
 }
 
 /* ── waitlist ────────────────────────────────────────────── */
 
 .waitlist {
-  background: var(--moss-soft);
+  background: var(--lemon-soft);
   border-radius: var(--r-sheet);
   padding: var(--s-12) var(--s-6);
   display: grid;
@@ -276,6 +323,11 @@
   flex-direction: column;
   gap: var(--s-4);
   max-width: 34rem;
+}
+
+.body {
+  color: var(--ink-2);
+  max-width: 46ch;
 }
 
 .form {
@@ -304,6 +356,11 @@
   min-height: var(--tap-min);
   box-shadow: var(--elev-1);
   width: 100%;
+  transition: box-shadow var(--dur-in) var(--ease-enter);
+}
+
+.input:focus {
+  box-shadow: var(--elev-2);
 }
 
 .input::placeholder {
@@ -312,14 +369,18 @@
 
 .submit {
   border-radius: var(--r-chip);
-  background: var(--clay);
-  color: var(--sand);
+  background: var(--leaf);
+  color: var(--pith);
   font-weight: 600;
   padding: 0 var(--s-6);
-  transition: transform var(--dur-out) var(--ease-out);
+  transition: transform var(--dur-press) var(--ease-enter), box-shadow var(--dur-in) var(--ease-enter);
 }
 
-.submit:active {
+.submit:hover:not(:disabled) {
+  box-shadow: var(--elev-2);
+}
+
+.submit:active:not(:disabled) {
   transform: scale(0.98);
 }
 
@@ -342,14 +403,14 @@
   font-family: var(--font-display);
   font-size: var(--text-lg);
   font-weight: 600;
-  color: var(--moss);
+  color: var(--leaf);
   min-height: var(--tap-min);
   display: flex;
   align-items: center;
 }
 
 .error {
-  color: var(--clay);
+  color: var(--peel);
   font-size: var(--text-sm);
 }
 
@@ -374,6 +435,30 @@
   color: inherit;
 }
 
+/* ── one authored moment ─────────────────────────────────── */
+
+/* The hero arrives once, in reading order, from an already-visible default:
+   nothing on this page is hidden waiting for JavaScript that never runs. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(0.75rem); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .h1,
+  .lede,
+  .facts,
+  .jump,
+  .heroArt {
+    animation: rise 620ms var(--ease-enter) backwards;
+  }
+
+  .lede    { animation-delay: 70ms; }
+  .facts   { animation-delay: 140ms; }
+  .jump    { animation-delay: 210ms; }
+  .heroArt { animation-delay: 120ms; animation-duration: 820ms; }
+}
+
 /* ── wide ────────────────────────────────────────────────── */
 
 @media (min-width: 56rem) {
@@ -381,26 +466,40 @@
     padding: var(--s-6) var(--s-8) var(--s-16);
   }
 
-  .hero,
-  .band {
-    grid-template-columns: 1.05fr 0.95fr;
+  .heroBottom {
+    grid-template-columns: 1fr auto;
     gap: var(--s-12);
   }
 
-  /* Odd bands put the picture on the left. Reversing with `order` keeps the
-     heading before the picture in the reading order, which is the order that
-     matters to a screen reader. */
-  .flip > :first-child {
-    order: 2;
+  .heroArt {
+    max-width: 21rem;
   }
 
-  .art {
-    max-width: 26rem;
-  }
-
-  .compare {
-    grid-template-columns: 1fr 1fr;
+  /* Lopsided on purpose. The long way round needs the room; the short way
+     round is four words, and the empty space beside it is the argument. */
+  .compareGrid {
+    grid-template-columns: 1.25fr 1fr;
+    gap: var(--s-6);
     align-items: stretch;
+  }
+
+  .now {
+    padding: var(--s-8);
+  }
+
+  .partList {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-6) var(--s-12);
+  }
+
+  .evidence {
+    grid-template-columns: 1fr auto;
+    gap: var(--s-12);
+  }
+
+  .partsArt {
+    max-width: 13rem;
   }
 
   .waitlist {

@@ -5,6 +5,13 @@
  * It is static: no session lookup, no database, no client bundle beyond the
  * waitlist form. Signing in is a link to /today, which sorts out for itself
  * whether you are allowed in.
+ *
+ * Five sections, five different shapes. The alternating copy-left/art-right
+ * rhythm this page used to have made every claim land with the same weight,
+ * which is the same as landing with none. Now the picture changes size with
+ * the size of the point: a sidecar in the hero, evidence inside the
+ * comparison, a footnote beside the arithmetic, and the whole width for the
+ * one about not breaking your streak.
  */
 
 import type { Metadata } from "next";
@@ -35,149 +42,111 @@ export default function Landing()
         <Link className={styles.signIn} href="/today">Sign in</Link>
       </header>
 
+      {/* The headline gets the whole width rather than a column, which is the
+          only way it can be set at display size and still land in two lines. */}
       <section className={styles.hero}>
-        <div className={styles.heroCopy}>
-          <h1 className={styles.h1}>A calorie tracker with one user.</h1>
-          <p className={styles.lede}>
-            You log a meal by sending Claude a photo of it. That is the whole thing.
-          </p>
-          <p className={styles.body}>
-            I built it for myself, because I was not going to type four foods into a form
-            three times a day. The logging happens in the Claude app on your phone — there
-            is no nomnom app to install, and if you do not use Claude, this is not for you.
-            This website is where the numbers come back.
-          </p>
-          <ul className={styles.facts}>
-            <li className={styles.fact}>One account</li>
-            <li className={styles.fact}>No price</li>
-            <li className={styles.fact}>No date</li>
-          </ul>
-          <a className={styles.jump} href="#waitlist">Tell me if you want one</a>
+        <h1 className={styles.h1}>A calorie tracker with one user.</h1>
+        <div className={styles.heroBottom}>
+          <div className={styles.heroCopy}>
+            <p className={styles.lede}>
+              You log a meal by sending Claude a photo of it. That is the whole thing.
+            </p>
+            <ul className={styles.facts}>
+              <li className={styles.fact}>One account</li>
+              <li className={styles.fact}>No price</li>
+              <li className={styles.fact}>No date</li>
+            </ul>
+            <a className={styles.jump} href="#waitlist">Tell me if you want one</a>
+          </div>
+          <Photo className={styles.heroArt} />
         </div>
-        <Photo className={styles.art} />
       </section>
 
-      <section className={`${styles.band} ${styles.flip}`}>
-        <div className={styles.bandCopy}>
-          <h2 className={styles.h2}>Nine kinds of chicken breast, and you pick one.</h2>
-          <p className={styles.sub}>That search box is the entire reason this exists.</p>
-          <p className={styles.body}>
-            Every food tracker works the same way. Search the food, scroll past nine
-            near-identical results, pick one, invent a serving size, then do it again for the
-            other three things on the plate. Twenty-odd taps for a sandwich, three times a
-            day, forever. So nomnom has no food search in it at all.
-          </p>
-          <div className={styles.compare}>
-            <div className={styles.step}>
-              <span className={styles.stepLabel}>Before</span>
-              <span className={styles.stepBody}>
-                Open the app, search, pick one of nine results, guess the portion. Repeat for
-                every item on the plate. Repeat at every meal.
-              </span>
-            </div>
-            <div className={styles.step}>
-              <span className={styles.stepLabel}>Now</span>
-              <span className={styles.stepNow}>Photo. Send.</span>
-              <span className={styles.stepBody}>
-                The only things you ever type: a barcode you scan, a portion you are
-                correcting, and your weight.
-              </span>
-            </div>
+      {/* Two columns that are deliberately lopsided: one of them is four words
+          long, and the width is what says so. */}
+      <section className={styles.compare}>
+        <h2 className={styles.h2}>Nine kinds of chicken breast, and you pick one.</h2>
+        <div className={styles.compareGrid}>
+          <div className={styles.before}>
+            <span className={styles.stepLabel}>Before</span>
+            <Nine className={styles.stepArt} />
+            <p className={styles.stepBody}>
+              Search the food. Scroll past nine near-identical results. Pick one, guess a
+              serving size. Then do it again for the other three things on the plate.
+            </p>
+          </div>
+          <div className={styles.now}>
+            <span className={styles.stepLabel}>Now</span>
+            <p className={styles.stepNow}>Photo.<br />Send.</p>
+            <p className={styles.stepBody}>
+              The only things you ever type: a barcode, a portion you are correcting, and
+              your weight.
+            </p>
           </div>
         </div>
-        <Nine className={styles.art} />
       </section>
 
-      <section className={styles.band}>
-        <div className={styles.bandCopy}>
-          <h2 className={styles.h2}>A model can tell rice from couscous.</h2>
-          <p className={styles.sub}>
-            It cannot tell how much rice you put on a plate, so it is never asked to.
-          </p>
-          <p className={styles.body}>
-            Claude looks at the photo and says what is on it. Everything after that is
-            arithmetic, and arithmetic is the one thing the model is not allowed to do.
-          </p>
-
-          <div className={styles.parts}>
-            <div className={styles.part}>
-              <span className={styles.partWho}>Claude — recognition</span>
-              <span className={styles.partWhat}>
-                Names what is on the plate, and roughly how much of it there is.
-              </span>
-            </div>
-            <div className={styles.part}>
-              <span className={styles.partWho}>The database — counting</span>
-              <span className={styles.partWhat}>
-                8,114 USDA foods and 14,818 portion conversions supply every calorie and
-                every macro. None of them are generated.
-              </span>
-            </div>
-            <div className={styles.part}>
-              <span className={styles.partWho}>You — portion size</span>
-              <span className={styles.partWhat}>
-                The first time you log a food you get an estimate. Every time after that, the
-                median of your own past portions — what you actually serve yourself predicts
-                your plate better than a guess does.
-              </span>
-            </div>
-            <div className={styles.part}>
-              <span className={styles.partWho}>Nobody — when it will not resolve</span>
-              <span className={styles.partWhat}>
-                A portion that cannot be turned into grams is recorded as unknown and queued
-                for you. It is never filled in with a plausible number.
-              </span>
-            </div>
+      {/* The arithmetic. Four one-line rows, because the interesting part is
+          how few parties there are and which one is allowed to give up. */}
+      <section className={styles.parts}>
+        <h2 className={styles.h2}>A model can tell rice from couscous. It cannot tell how much.</h2>
+        <dl className={styles.partList}>
+          <div className={styles.part}>
+            <dt className={styles.partWho}>Claude</dt>
+            <dd className={styles.partWhat}>Names what is on the plate.</dd>
           </div>
-
+          <div className={styles.part}>
+            <dt className={styles.partWho}>The database</dt>
+            <dd className={styles.partWhat}>
+              Counts it. 8,114 USDA foods, none of them generated.
+            </dd>
+          </div>
+          <div className={styles.part}>
+            <dt className={styles.partWho}>You</dt>
+            <dd className={styles.partWhat}>
+              Set the portion, without typing it. After the first time it uses the median of
+              what you actually serve yourself.
+            </dd>
+          </div>
+          <div className={styles.part}>
+            <dt className={styles.partWho}>Nobody</dt>
+            <dd className={styles.partWhat}>
+              What will not convert to grams stays unknown and comes back to you. It is never
+              filled in with a plausible number.
+            </dd>
+          </div>
+        </dl>
+        {/* The picture belongs here rather than beside the heading: the quote
+            is about a portion, and the plate is a kitchen scale. */}
+        <div className={styles.evidence}>
           <div className={styles.quote}>
             <p className={styles.quoteLine}>
-              “Rice set to your usual 180 g — your median over the last nine times you logged it.”
+              &ldquo;Rice set to your usual 180 g, your median over the last nine times you
+              logged it.&rdquo;
             </p>
             <p className={styles.quoteNote}>What comes back in the chat. An example, not my dinner.</p>
           </div>
+          <Scale className={styles.partsArt} />
         </div>
-        <Scale className={styles.art} />
       </section>
 
-      <section className={`${styles.band} ${styles.flip}`}>
-        <div className={styles.bandCopy}>
-          <h2 className={styles.h2}>Missing a day is not a moral event.</h2>
-          <p className={styles.sub}>The streak counts days you logged, not days you behaved.</p>
-          <p className={styles.body}>
-            Going over your target can never break it. Only not writing it down can. The line
-            that says so comes back inside the Claude chat, where the logging happened, so
-            there is nothing to open in order to collect it.
-          </p>
-          <ul className={styles.notes}>
-            <li className={styles.note}>
-              The website is quieter than that: today&rsquo;s total, what is left of it, the
-              meals you logged, and fourteen days as bars with the week&rsquo;s average drawn
-              over them.
-            </li>
-            <li className={styles.note}>
-              Every meal carries a chip saying where its number came from — Estimated, Entered
-              or Scanned.
-            </li>
-            <li className={styles.note}>
-              The day rolls over at 4am, so a 1:30am snack belongs to the night before.
-            </li>
-            <li className={styles.note}>
-              Correct a portion once and your correction outranks the estimate from then on.
-            </li>
-          </ul>
-        </div>
-        <Days className={styles.art} />
+      {/* The full width, once. This is the claim the whole reward loop rests
+          on, so it gets the only picture on the page with nothing beside it. */}
+      <section className={styles.streak}>
+        <h2 className={styles.h2Wide}>Missing a day is not a moral event.</h2>
+        <p className={styles.streakLine}>
+          The streak counts days you logged, not days you behaved. Going over your target can
+          never break it.
+        </p>
+        <Days className={styles.streakArt} />
       </section>
 
       <section className={styles.waitlist} id="waitlist">
         <div className={styles.waitlistCopy}>
           <h2 className={styles.h2}>There is nothing to buy, and no date to give you.</h2>
           <p className={styles.body}>
-            It already does its job for me. What I do not know is whether it does anything for
-            anyone else, and a list of email addresses is the cheapest way to find out. If
-            enough people leave one, I will build the part where other people can sign in. If
-            nobody does, it stays a tracker with one user, which is a perfectly good outcome.
+            It already does its job for me. Whether it does anything for anyone else is the
+            part I do not know, and a list of email addresses is the cheapest way to find out.
           </p>
           <p className={styles.small}>One email, and only if something actually changes.</p>
         </div>

@@ -24,7 +24,7 @@
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 600;
-  color: var(--clay);
+  color: var(--leaf);
   letter-spacing: -0.01em;
 }
 
@@ -64,13 +64,13 @@
 }
 
 .primary {
-  background: var(--clay);
-  color: var(--sand);
+  background: var(--leaf);
+  color: var(--pith);
   font-family: var(--font-display);
   font-weight: 600;
   border-radius: var(--r-chip);
   padding: var(--s-3) var(--s-5);
-  transition: transform var(--dur-out) var(--ease-out), opacity var(--dur-out) var(--ease-out);
+  transition: transform var(--dur-press) var(--ease-enter), opacity var(--dur-out) var(--ease-exit);
 }
 
 .primary:active {
@@ -99,7 +99,7 @@
 }
 
 .error {
-  color: var(--clay);
+  color: var(--peel);
   font-size: var(--text-sm);
 }
 

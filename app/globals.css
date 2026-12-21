@@ -15,7 +15,7 @@ html {
 }
 
 body {
-  background: var(--sand);
+  background: var(--pith);
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: var(--text-md);
@@ -41,7 +41,30 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--clay);
+  outline: 2px solid var(--leaf);
   outline-offset: 3px;
   border-radius: var(--s-1);
+}
+
+/* The parts nobody draws. Selection, the caret, form controls and the
+   scrollbar all ship with a browser default that belongs to no palette, and
+   a page that leaves them grey is a page that stopped at the mockup. */
+::selection {
+  background: var(--leaf-soft);
+  color: var(--ink);
+}
+
+input,
+textarea {
+  caret-color: var(--leaf);
+}
+
+:root {
+  accent-color: var(--leaf);
+  scrollbar-color: var(--ink-muted) transparent;
+}
+
+a {
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: from-font;
 }
