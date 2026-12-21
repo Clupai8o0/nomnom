@@ -2,7 +2,8 @@
  * Better Auth is the front door's lock, not the app's logic.
  *
  * It serves two audiences from one config:
- *   - the PWA, which signs in with a password and gets a session cookie;
+ *   - the PWA, which signs in with a password or Google and gets a session
+ *     cookie;
  *   - Claude's connector, which runs the OAuth 2.1 dance and gets a bearer
  *     token bound to the MCP resource.
  *
@@ -16,6 +17,22 @@ import { jwt } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { authDb } from "@/lib/auth-db";
 import { apiUrl, baseUrl } from "@/lib/site";
+
+/**
+ * Google is a second key to the same door, not a second door. It signs in the
+ * account `pnpm db:seed` made — linked by email on first use, which Better Auth
+ * allows because Google vouches the address is verified and so did the seed —
+ * and it never makes a new one: `disableSignUp` below, and the
+ * `databaseHooks` guard behind it, are what stop any Google account on earth
+ * signing up here and then authorising a connector.
+ *
+ * Off unless both halves of the client are set, so `pnpm dev` without a Google
+ * project still works and the login page knows not to offer the button.
+ */
+export function googleEnabled(): boolean
+{
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+}
 
 /**
  * The RFC 8707 resource identifier. Access tokens are audience-bound to it, and
@@ -45,6 +62,32 @@ export const auth = betterAuth({
     enabled: true,
     disableSignUp: true,
     minPasswordLength: 12,
+  },
+
+  socialProviders: googleEnabled()
+    ? {
+        google: {
+          clientId: process.env.GOOGLE_CLIENT_ID!,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+          disableSignUp: true,
+          // Phones tend to hold more than one Google account; without this
+          // Google silently picks whichever was used last.
+          prompt: "select_account",
+        },
+      }
+    : {},
+
+  // The lock behind both `disableSignUp`s. Better Auth honours the flag on the
+  // redirect flow, but its ID-token sign-in path (`idToken` in the body of
+  // /sign-in/social) reads it from the wrong place for Google and would make
+  // an account for any verified Google address. The seed writes the one user
+  // through Prisma, not through here, so refusing every create costs nothing.
+  databaseHooks: {
+    user: {
+      create: {
+        before: async () => false,
+      },
+    },
   },
 
   user: {

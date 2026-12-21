@@ -85,7 +85,9 @@ Order matters — each one is used by the next.
 | Functions | Vercel `syd1` — same city as the database, so a query is a hop, not an ocean |
 
 Production env: `DATABASE_URL` (pooled), `DIRECT_URL` (unpooled, migrations only),
-`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `API_URL`. `NOMNOM_DEV_ACTOR` is **not** set
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `API_URL`, and optionally
+`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` for "Continue with Google" (redirect URI
+`https://nomnom.clupai.com/api/auth/callback/google`). `NOMNOM_DEV_ACTOR` is **not** set
 and must never be — it is the local-only bypass for the login page. `NOMNOM_USER_EMAIL`
 is not set either: nothing at runtime reads it, only the seed and the CLI scripts do.
 

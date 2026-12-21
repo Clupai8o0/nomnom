@@ -47,6 +47,12 @@ of logic, move that logic into `lib/services` — the other front door needs it 
   stringifies JSON (so those columns are `String`, not `Json`) and writes `null`
   for unset arrays (so `lib/auth-db.ts` turns those back into `[]`). Regenerate
   the schema block with `pnpm auth:schema`, never by hand.
+- **Google sign-in never creates an account.** `disableSignUp` on the provider
+  covers the redirect flow; the `databaseHooks` user-create guard in
+  `lib/auth.ts` covers Better Auth's ID-token path, which ignores that flag for
+  Google. Remove the guard only if real sign-up is ever wanted.
+  It links to the seeded user by email on first use, which only works because
+  the seed sets `emailVerified: true` (Better Auth's `requireLocalEmailVerified`).
 - Prisma 7: the connection URL lives in `prisma.config.ts` and the driver adapter
   (`lib/db.ts`), not in `schema.prisma`. The client generates to `lib/generated/prisma`.
 - **`/` is the public landing page; the app lives at `/today`.** The landing is
